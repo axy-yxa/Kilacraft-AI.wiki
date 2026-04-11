@@ -10,24 +10,24 @@ This document index lists all Chinese technical documents of the Kilacraft-AI pr
 ### 👥 Server Owner/Administrator Documents
 | Document Name | Description | Target Audience |
 |--------------|-------------|----------------|
-| [Server Owner's Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide) | Complete installation, configuration, and usage guide | Server Administrators |
-| [Changelog](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Changelog) | Version history and change descriptions | Everyone |
+| [Server Owner's Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide) | Complete installation, configuration, and usage guide | Server Administrators |
+| [Changelog](https://github.com/axy-yxa/Kilacraft-AI/wiki/Changelog) | Version history and change descriptions | Everyone |
 ### 🔌 Developer Documents
 | Document Name | Description | Target Audience |
 |--------------|-------------|----------------|
-| [Skill SPI Integration Document](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide) | How to develop custom skills for Kilacraft-AI | Plugin Developers |
-| [Plugin Command Mode Detailed Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) | Complete guide for third-party plugin integration (callback mechanism, async optimization, etc.) | Plugin Developers |
+| [Skill SPI Integration Document](https://github.com/axy-yxa/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide) | How to develop custom skills for Kilacraft-AI | Plugin Developers |
+| [Plugin Command Mode Detailed Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) | Complete guide for third-party plugin integration (callback mechanism, async optimization, etc.) | Plugin Developers |
 ### 📖 Technical Reference Documents
 | Document Name | Description | Target Audience |
 |--------------|-------------|----------------|
-| [Bukkit API Reference Manual](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-API-Reference) | Detailed descriptions and examples of 44+ built-in APIs | Server Owners, Developers |
-| [Bukkit Event Listener Reference](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-Event-Listener-Reference) | Complete reference and integration guide for Bukkit event listeners | Developers |
-| [Personality System Configuration Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Personality-System-Guide) | Management and customization methods for multiple personalities | Server Owners, Advanced Users |
-| [Knowledge Base Enhancement Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Knowledge-Base-Guide) | Usage and optimization techniques for RAG knowledge base | Server Owners, Content Creators |
-| [Intent Recognition Prompt Configuration Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Intent-Recognition-Prompt-Configuration-Guide) | Configuration and optimization of LLM intent recognition system | Server Owners, Developers |
-| [System Architecture Details](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/System-Architecture-Details) | Complete call chains and design philosophy of three interaction modes | Developers, Technical Personnel |
-| [AFK Task System Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/AFK-Task-System-Guide) | Complete usage guide and configuration instructions for AFK task system | Server Owners, Developers |
-| [Known Bugs](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Known-Bugs) | List of known issues, impact scope, and temporary solutions | Everyone |
+| [Bukkit API Reference Manual](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-API-Reference) | Detailed descriptions and examples of 44+ built-in APIs | Server Owners, Developers |
+| [Bukkit Event Listener Reference](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-Event-Listener-Reference) | Complete reference and integration guide for Bukkit event listeners | Developers |
+| [Personality System Configuration Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Personality-System-Guide) | Management and customization methods for multiple personalities | Server Owners, Advanced Users |
+| [Knowledge Base Enhancement Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Knowledge-Base-Guide) | Usage and optimization techniques for RAG knowledge base | Server Owners, Content Creators |
+| [Intent Recognition Prompt Configuration Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Intent-Recognition-Prompt-Configuration-Guide) | Configuration and optimization of LLM intent recognition system | Server Owners, Developers |
+| [System Architecture Details](https://github.com/axy-yxa/Kilacraft-AI/wiki/System-Architecture-Details) | Complete call chains and design philosophy of three interaction modes | Developers, Technical Personnel |
+| [AFK Task System Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/AFK-Task-System-Guide) | Complete usage guide and configuration instructions for AFK task system | Server Owners, Developers |
+| [Known Bugs](https://github.com/axy-yxa/Kilacraft-AI/wiki/Known-Bugs) | List of known issues, impact scope, and temporary solutions | Everyone |
 ---
 ## 📋 Detailed Document Descriptions
 ### 1. Server Owner's Guide
@@ -299,31 +299,31 @@ This document index lists all Chinese technical documents of the Kilacraft-AI pr
 ---
 ## 🔍 Find Documents by Topic
 ### Installation and Configuration
-- [Server Owner's Guide - Quick Start](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#%EF%B8%8F-quick-start-5-minutes-to-get-started)
-- [Server Owner's Guide - Advanced Configuration Details](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#-advanced-configuration-details)
+- [Server Owner's Guide - Quick Start](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#%EF%B8%8F-quick-start-5-minutes-to-get-started)
+- [Server Owner's Guide - Advanced Configuration Details](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#-advanced-configuration-details)
 ### Feature Usage
-- [Server Owner's Guide - Core Feature Showcase](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#-core-feature-showcase)
-- [Bukkit API Reference Manual](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-API-Reference)
-- [Personality System Configuration Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Personality-System-Guide)
-- [Intent Recognition Prompt Configuration Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Intent-Recognition-Prompt-Configuration-Guide)
+- [Server Owner's Guide - Core Feature Showcase](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#-core-feature-showcase)
+- [Bukkit API Reference Manual](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-API-Reference)
+- [Personality System Configuration Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Personality-System-Guide)
+- [Intent Recognition Prompt Configuration Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Intent-Recognition-Prompt-Configuration-Guide)
 ### Knowledge Base Management
-- [Knowledge Base Enhancement Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Knowledge-Base-Guide)
-- [Server Owner's Guide - Knowledge Base Enhancement](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#2%EF%B8%8F%E2%83%A3-knowledge-base-enhancement-rag-retrieval)
+- [Knowledge Base Enhancement Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Knowledge-Base-Guide)
+- [Server Owner's Guide - Knowledge Base Enhancement](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#2%EF%B8%8F%E2%83%A3-knowledge-base-enhancement-rag-retrieval)
 ### Developer Integration
-- [Skill SPI Integration Document](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide)
-- [Plugin Command Mode Detailed Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) (Complete guide for third-party plugin integration)
-- [System Architecture Details](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/System-Architecture-Details) (Deep understanding of three interaction modes)
+- [Skill SPI Integration Document](https://github.com/axy-yxa/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide)
+- [Plugin Command Mode Detailed Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) (Complete guide for third-party plugin integration)
+- [System Architecture Details](https://github.com/axy-yxa/Kilacraft-AI/wiki/System-Architecture-Details) (Deep understanding of three interaction modes)
 ### AFK Task System
-- [AFK Task System Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/AFK-Task-System-Guide)
+- [AFK Task System Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/AFK-Task-System-Guide)
 ### Performance Optimization
-- [Server Owner's Guide - Performance and Resource Usage](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#-performance-and-resource-usage)
-- [Knowledge Base Enhancement Guide - Performance Optimization](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Knowledge-Base-Guide#-performance-optimization)
-- [Bukkit API Reference Manual - Performance Optimization Suggestions](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-API-Reference#-performance-and-resource-usage)
+- [Server Owner's Guide - Performance and Resource Usage](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#-performance-and-resource-usage)
+- [Knowledge Base Enhancement Guide - Performance Optimization](https://github.com/axy-yxa/Kilacraft-AI/wiki/Knowledge-Base-Guide#-performance-optimization)
+- [Bukkit API Reference Manual - Performance Optimization Suggestions](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-API-Reference#-performance-and-resource-usage)
 ### Troubleshooting
-- [Known Bugs](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Known-Bugs) (Check first)
-- [Server Owner's Guide - Troubleshooting](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide#-troubleshooting)
-- [Bukkit API Reference Manual - Troubleshooting](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-API-Reference#-troubleshooting)
-- [Knowledge Base Enhancement Guide - Troubleshooting](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Knowledge-Base-Guide#-troubleshooting)
+- [Known Bugs](https://github.com/axy-yxa/Kilacraft-AI/wiki/Known-Bugs) (Check first)
+- [Server Owner's Guide - Troubleshooting](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide#-troubleshooting)
+- [Bukkit API Reference Manual - Troubleshooting](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-API-Reference#-troubleshooting)
+- [Knowledge Base Enhancement Guide - Troubleshooting](https://github.com/axy-yxa/Kilacraft-AI/wiki/Knowledge-Base-Guide#-troubleshooting)
 ---
 ## 📊 Document Statistics
 | Category | Number of Documents | Total Size |
@@ -335,25 +335,25 @@ This document index lists all Chinese technical documents of the Kilacraft-AI pr
 ---
 ## 💡 Usage Suggestions
 ### New Users
-1. First read Chapters 1-3 of the [Server Owner's Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide)
+1. First read Chapters 1-3 of the [Server Owner's Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide)
 2. Complete installation and configuration according to the "Quick Start"
 3. Refer to other chapters as needed
 ### Advanced Users
-1. Deeply read the advanced configuration chapter of the [Server Owner's Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Server-Owner-Guide)
-2. Learn the [Personality System Configuration Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Personality-System-Guide) to customize AI behavior
-3. Use the [Knowledge Base Enhancement Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Knowledge-Base-Guide) to optimize retrieval results
+1. Deeply read the advanced configuration chapter of the [Server Owner's Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Server-Owner-Guide)
+2. Learn the [Personality System Configuration Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Personality-System-Guide) to customize AI behavior
+3. Use the [Knowledge Base Enhancement Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Knowledge-Base-Guide) to optimize retrieval results
 ### Plugin Developers
-1. Must read the [Skill SPI Integration Document](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide)
-2. Must read the [Plugin Command Mode Detailed Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) (Third-party plugin integration guide)
-3. Read [System Architecture Details](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/System-Architecture-Details) to understand three interaction modes
-4. Check the [Bukkit API Reference Manual](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-API-Reference) to learn about available APIs
-5. Check the [Bukkit Event Listener Reference](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/Bukkit-Event-Listener-Reference) to learn about event integration
-6. If developing AFK tasks, read the [AFK Task System Guide](https://github.com/Zm-Mmm/Kilacraft-AI/wiki/AFK-Task-System-Guide)
+1. Must read the [Skill SPI Integration Document](https://github.com/axy-yxa/Kilacraft-AI/wiki/Skill-SPI-Integration-Guide)
+2. Must read the [Plugin Command Mode Detailed Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/Plugin-Command-Mode-Detailed-Guide) (Third-party plugin integration guide)
+3. Read [System Architecture Details](https://github.com/axy-yxa/Kilacraft-AI/wiki/System-Architecture-Details) to understand three interaction modes
+4. Check the [Bukkit API Reference Manual](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-API-Reference) to learn about available APIs
+5. Check the [Bukkit Event Listener Reference](https://github.com/axy-yxa/Kilacraft-AI/wiki/Bukkit-Event-Listener-Reference) to learn about event integration
+6. If developing AFK tasks, read the [AFK Task System Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/AFK-Task-System-Guide)
 ---
 ## 📝 Document Maintenance
 - **Last Updated**: 2026-04-07
 - **Maintainer**: Zm_Mmm
-- **Feedback Channels**: [GitHub Issues](https://github.com/Zm-Mmm/Kilacraft-AI/issues) | [Gitee Issues](https://gitee.com/zm_mmm/kilacraft-ai/issues)
+- **Feedback Channels**: [GitHub Issues](https://github.com/axy-yxa/Kilacraft-AI/issues) | [Gitee Issues](https://gitee.com/zm_mmm/kilacraft-ai/issues)
   If you find document errors or need to add content, please submit an Issue or Pull Request!
 ---
 > **Note**: This document will be continuously maintained with project updates. It is recommended to check for the latest version regularly.
