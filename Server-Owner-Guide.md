@@ -1,6 +1,6 @@
 # Kilacraft-AI - Lightweight AI Agent Built for Minecraft Servers
 
-> **🚀 v1.4.3 Officially Released** | Zero Dependencies · Low Memory · High Performance · Easy to Extend · Fully Open Source  
+> **🚀 v1.4.5 Officially Released** | Zero Dependencies · Low Memory · High Performance · Easy to Extend · Fully Open Source  
 > Enable every Minecraft server to have an intelligent AI assistant
 
 ---
@@ -97,6 +97,66 @@ AI: To plant wheat you need:
 Player: @ai How do I do this?
 AI: [Kilacraft-AI] What specifically are you referring to? I can help you answer questions about game mechanics, crafting recipes, etc.
 ```
+
+#### Stream Output (Real-time AI Generation Display)
+
+When stream output is enabled, AI replies are displayed **character by character in real-time**, rather than waiting for the complete response.
+
+**Effect Comparison:**
+
+**❌ Non-Stream Mode (Default)**
+```
+Player: How do I get diamonds?
+[Waiting 3-5 seconds...]
+AI: You can find diamonds at Y=-58 to Y=-53 by mining...
+```
+
+**✅ Stream Mode**
+```
+Player: How do I get diamonds?
+[Immediately shows] ✍️ AI is generating...
+[Real-time updates] You can find diamonds at Y=-58 to Y=-53 by mining...
+```
+
+**Configuration:**
+```yaml
+output:
+  stream:
+    enabled: true                      # Enable stream output
+```
+
+**Channel Recommendations:**
+- ⭐⭐⭐⭐⭐ **SIDEBAR**: Right sidebar, doesn't block view, suitable for long text (best choice)
+- ⭐⭐⭐⭐ **BOSS_BAR**: Top bar display, suitable for medium-long text
+- ⭐⭐⭐ **ACTION_BAR**: Above hotbar, suitable for short text
+- ⭐⭐ **CHAT**: Not recommended, will cause spam
+- ⭐ **TITLE**: Not recommended, will flicker
+
+#### AI Response Sound Effect
+
+When enabled, AI automatically plays a sound effect **when starting to respond**, synchronized with text output for enhanced immersive experience.
+
+**Key Features:**
+- ✅ **Synchronized Sound**: Plays immediately when AI starts responding, synchronized with text output
+- ✅ **Only Trigger Player Hears**: Uses `player.playSound()`, doesn't affect other players
+- ✅ **Full Scenario Coverage**: Supports normal chat/skill results/task results/AFK callbacks
+- ✅ **Configurable Toggle**: Can be enabled/disabled anytime, supports custom sound/volume/pitch
+
+**Configuration:**
+```yaml
+output:
+  sound:
+    enabled: true                      # Enable AI response sound effect (default ON)
+    sound_name: "ENTITY_PLAYER_LEVELUP" # Sound enum name
+    volume: 0.5                        # Volume (0.0-1.0)
+    pitch: 1.2                         # Pitch (0.5-2.0)
+```
+
+**Recommended Sounds:**
+- `ENTITY_PLAYER_LEVELUP`: Level up sound (default)
+- `ENTITY_EXPERIENCE_ORB_PICKUP`: Experience orb pickup
+- `BLOCK_NOTE_BLOCK_PLING`: Note block pling
+- `UI_TOAST_CHALLENGE_COMPLETE`: Challenge complete
 
 ---
 
@@ -432,6 +492,7 @@ No coding required, AI directly calls vanilla APIs to query player status, world
 **Core Features:**
 - ✅ **Data-driven configuration**: Define APIs in YAML, supports hot reload
 - ✅ **Multi-step data passing**: API return values automatically extracted to dataMap, subsequent steps can reference via `{step_x.field}`
+  - Supports array index access: `{step_x.warps[0].warp_name}` can reference specific elements in lists
 - ✅ **Permission control**: Independent permission nodes for each API
 - ✅ **Error isolation**: API execution failures don't affect other features
 
@@ -480,6 +541,75 @@ kilacraft.api.server.info       # Server info query
 
 For more technical details, please check [Bukkit API Reference Manual](./Bukkit%20API%20Reference).
 
+---
+
+### 6️⃣ Command Execution Skill (Extended Feature)
+Let AI execute server commands on behalf of players (such as `/back`, `/spawn`, `/home`), serving as a universal fallback solution for dedicated Skills.
+
+**Security Mechanisms:**
+- AI executes commands as the player (`Bukkit.dispatchCommand(player, command)`), fully inheriting the server's native security mechanisms
+- If a player doesn't have command permissions, AI execution will also be rejected by the server (no privilege escalation risk)
+- All server security mechanisms (permission checks, cooldowns, safe areas, etc.) work normally
+
+---
+
+### 7️⃣ Sound & Particle Effects (Extended Feature)
+Let AI play sounds or show particle effects for players, enhancing interaction experience.
+
+**Core Features:**
+- ✅ **Security Isolation**: Effects only visible/audible to the triggering player, no impact on others
+- ✅ **Natural Language Trigger**: Just tell AI "play level up sound", "show heart particles"
+- ✅ **Multi-Scenario Application**:
+  - Task completion celebration: Play `ENTITY_PLAYER_LEVELUP` sound
+  - Warning prompts: Show `VILLAGER_ANGRY` particles
+  - Atmosphere creation: Play ambient sounds or natural particles
+- ✅ **Controllable Parameters**: Volume, pitch, particle count all configurable
+- ✅ **YML Configuration Driven**: Supported sound/particle lists defined via config files
+
+**Usage Examples:**
+```
+Player: Play a level up sound to celebrate
+→ AI plays ENTITY_PLAYER_LEVELUP sound (only this player hears)
+
+Player: Show some heart particles
+→ AI shows HEART particles at player location (only this player sees)
+```
+
+**Configuration File:**
+- Location: `plugins/Kilacraft-AI/skills/bukkit/BukkitFXSkill.yml`
+- Supports hot reload: Execute `/kilacraft reload` after modification
+
+---
+
+**Capability Boundaries:**
+- Only supports execution-type commands (no need to read command output), for example: `/back`, `/spawn`, `/home` home name
+- Query-type commands (such as `/bal`, `/whois`) should be implemented through dedicated Skills to ensure AI can correctly handle returned data
+
+**Configuration:**
+1. Edit `config.yml`:
+```yaml
+skills:
+  command_skill:
+    enabled: false  # Disabled by default, requires manual enablement
+```
+
+2. Configure permission nodes:
+- Assign `kilacraft.command.execute` permission to trusted players or groups
+- Only OP has this permission by default (security consideration)
+
+**Usage Example:**
+```
+Player: Help me return to my death point
+AI: Executed command for you: /back
+(CMI/Essentials directly sends teleport result to player)
+```
+
+> **💡 Design Philosophy**:
+- CommandSkill is a last resort: Prioritize using dedicated Skills (like CMI's teleport functionality)
+- Don't use this skill for query-type commands: It's more appropriate to integrate corresponding APIs via Skill SPI
+- Security first: If a player can't do something, AI can't do it either
+
+For more technical details, please check [Skill SPI Integration Guide](./Skill%20SPI%20Integration%20Guide).
 ---
 
 ### 7️⃣ AFK Task System (11 Event Listeners) (Extended Feature)
@@ -549,7 +679,7 @@ Edit `plugins/Kilacraft-AI/config.yml`:
 ```
 llm:
   api_url: "https://api.deepseek.com/v1/chat/completions"
-  api_key: "sk-your-api-key-here"  # ← Enter your API Key here
+  api_key: "your-api-key"  # ← Enter your API Key here
   model: "deepseek-chat"
   temperature: 0.7
   max_tokens: 1000
@@ -761,23 +891,57 @@ For more technical details, please check [Personality System Configuration Guide
 
 ## ⚠️ Security and Permission Management
 
-### Built-in Skill Security
+### Skill Security Interceptor
 
-All Skills built into Kilacraft-AI follow **security first** principle:
+Kilacraft-AI includes a **non-cooperative security filtering mechanism** (SkillSecurityFilter) that protects player data from being accessed or tampered with by malicious Skills.
+
+#### Core Design: Value Scanning + Sanitization
+
+The security interceptor **automatically runs before every Skill execution** and cannot be skipped. It does not rely on Skill's "cooperative declaration", but directly scans all values (Values) in Skill parameters to detect if they contain other online players' names:
+
+| Detection Scenario | Handling |
+|----------|----------|
+| Parameter value = current player's own name | ✅ Direct allow |
+| Parameter value = other online player name + in whitelist | ✅ Whitelist allow |
+| Parameter value = other online player name + not in whitelist | 🔄 Sanitize: auto-replace with current player name, Skill continues execution |
+
+**Why non-cooperative?** Malicious Skills may tamper with their parameter declarations to bypass checks. The non-cooperative approach directly scans actual transmitted data values — regardless of how the Skill declares, as long as the Value is an online player name, it will be detected.
+
+#### Whitelist Mechanism
+
+Some Skills need to operate on other players (such as CMI's TPA teleport requests, AFK monitoring tasks), and these Skills are allowed through the whitelist:
+
+```yaml
+# Configure in config.yml
+security:
+  player_isolation:
+    enabled: true                    # Master switch
+    allowed_actions:
+      - "cmi.send_tp_request"        # CMI teleport request (TPA)
+      - "AFKTask.create_task"        # AFK tasks (can monitor other players)
+      - "command.execute_command"    # Command execution (executes as player, permission boundary = player's own)
+```
+
+Whitelist supports two formats:
+- `"skill_name.action_name"`: Action-level whitelist (e.g., `cmi.send_tp_request`)
+- `"skill_name"`: Skill-level whitelist (allows all actions of that Skill)
+
+Supports `/kilacraft reload` hot update, no server restart required.
+
+#### Built-in Skill Security
+
+All Skills built into Kilacraft-AI have undergone strict security review:
 
 | Skill Name | Function | Security |
-|-----------|----------|----------|
+|-----------|------|--------|
 | **MarketQuerySkill** | Query market info (balance, prices, product lists, etc.) | ✅ Read-only, won't consume items or money |
 | **GenericBukkitAPISkill** | Query player status, world info, server info | ✅ Read-only, only calls getter methods |
-| **AFKTaskSkill** | Create background monitoring tasks (online, offline, death, etc.) | ✅ Only registers event listeners, doesn't modify game state |
+| **AFKTaskSkill** | Create background monitoring tasks (online, offline, death, etc.) | ✅ Allowed through whitelist, CUSTOM type has concurrency re-entry protection |
+| **CMISkill** | CMI plugin feature integration (teleport, homes, warps, etc.) | ✅ Allowed through whitelist, teleport operations use TPA request mode |
+| **CommandSkill** | Execute server commands as player | ✅ Allowed through whitelist, fully inherits server permission system (permissions player doesn't have, AI cannot bypass) |
+| **BukkitFXSkill** | Play sound effects/show particle effects | ✅ Only visible/audible to caller, doesn't affect other players |
 
-**Why Secure?**
-- 📖 **Read-Only Operations**: All built-in Skills only query information, don't modify any game data
-- 🔒 **Permission Control**: Each API has independent permission nodes, can be finely controlled through permission plugins
-- 🛡️ **Error Isolation**: Even if a Skill execution fails, it won't affect other functions
-- 📝 **Transparent**: All Skill definitions are in YAML files under `skills/` directory, can be reviewed anytime
-
-### Third-Party Skill Risk Warning
+#### Third-Party Skill Risk Warning
 
 If you install Skills developed by third-party plugins, please note:
 
@@ -792,6 +956,7 @@ If you install Skills developed by third-party plugins, please note:
 3. **Test Environment Verification**: First verify functionality is normal and safe on test server
 4. **Minimum Permissions**: Limit who can use which Skills through permission plugins
 5. **Monitor Logs**: Regularly check console logs, handle anomalies promptly
+6. **Security Interceptor Fallback**: Even if third-party Skill attempts to operate on other players, security filter will automatically sanitize (replace with current player name)
 
 **Advice for Developers:**
 If you're a plugin developer, please follow these principles when developing Skills:
@@ -853,8 +1018,7 @@ If you're a plugin developer, welcome to:
 ### 🏆 Integrated Plugins
 
 - ✅ **GlobalMarketPlus**: Deep economy system integration (balance, price, product queries)
-- ✅ **Bukkit API**: 58 vanilla API dynamic invocation (player status, world info, server info) with multi-step data passing
-- ✅ **AFK Task System**: 11 event listeners, natural language background monitoring tasks, supports notification and callback dual mode
+- ✅ **CMI**: Deep teleport system integration (teleport to home, teleport to warp, teleport to player), enhanced player info queries (playtime, AFK status, vanish status, kits list, online players)
 - ✅ **MythicMobs**: Placeholder support (NPC displays AI replies)
 
 **Looking forward to your plugin being next!** 🎉
@@ -1035,6 +1199,6 @@ This project uses **MIT License** - See [LICENSE](../LICENSE) file for details
 
 ---
 
-> **Last Updated**: 2026-04-10  
-> **Applicable Plugin Version**: Kilacraft-AI 1.4.3+  
+> **Last Updated**: 2026-04-16
+> **Applicable Plugin Version**: Kilacraft-AI 1.4.5+
 > **Open Source License**: MIT License
