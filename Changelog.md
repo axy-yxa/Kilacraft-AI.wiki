@@ -6,6 +6,122 @@ This file records all important changes to the Kilacraft-AI plugin.
 
 ---
 
+## v1.4.5 - Folia/lophine Thread Safety, Stream Output Feature, AI Response Pipeline Refactor, SIDEBAR Carrier
+
+### ✨ New Features
+- **Non-Cooperative Skill Security Filter**: Value scanning + sanitization for player data isolation
+  - Interceptor always runs and cannot be skipped, independent of Skill parameter declarations (non-cooperative)
+  - Directly scans all Values in entities, validates against online player names
+  - Validation failure → Sanitization (auto-replace with current player name), Skill continues execution instead of blocking
+  - Whitelist mechanism: config.yml controls which Skills/actions can operate on other players
+  - Event-driven online player name cache (PlayerJoin/Quit), async thread-safe reads
+  - Pre-filter: Minecraft player name regex validation, non-matching values skipped immediately
+  - Built-in Skill whitelist: cmi.send_tp_request, AFKTask.create_task, command.execute_command
+- **BukkitFXSkill Sound & Particle Effects**: AI can play sounds or show particle effects for players (only caller hears/sees)
+  - 2 Actions: `play_sound`, `spawn_particle`
+  - Natural language trigger: task completion celebration, warning prompts, atmosphere creation
+  - YML configuration driven, supports hot reload
+- **AI Response Sound Effect**: Automatically plays sound effect when AI starts responding, enhancing immersive experience
+  - Sound synchronized with output content, only triggering player hears
+  - Configurable toggle: `output.sound.enabled` (default ON), supports custom sound/volume/pitch
+  - Supports all scenarios: normal chat/skill result/task result/AFK callback
+- **Stream Output Functionality**: LLM responses display character-by-character in real-time, eliminating waiting anxiety
+  - Immediately shows "Generating..." placeholder when request initiates, solving first-character latency
+  - Real-time display of LLM returned content, supports 5 configurable carriers (CHAT/ACTION_BAR/BOSS_BAR/TITLE/SIDEBAR)
+  - Optional keep final result in default carrier after stream completion
+  - Configurable toggle: `output.stream.enabled` controls enable/disable
+- **Unified AI Response Output Pipeline**: Refactored AI reply output architecture with scenario-level carrier configuration
+  - 5 output carriers: CHAT (chat box), ACTION_BAR (above hotbar), BOSS_BAR (top bar), TITLE (screen center), SIDEBAR (right sidebar)
+  - Normal chat/skill result/task result/AFK callback/error messages can independently configure carriers
+  - Configuration is contract: uses exactly what you configure, no implicit degradation
+  - Public broadcast carrier configuration: when `public_reply=true`, follows `default_channel` configuration
+- **LLM Secondary Analysis Coordinator**: Brand new intermediate layer uniformly dispatches all LLM analysis outputs
+  - Encapsulates complete analysis + output flow, callers don't need to handle stream/non-stream details
+  - Supports AFK task callbacks without placeholder, active requests with placeholder
+  - Eliminates duplicate output logic, all modules call through coordinator
+- **Knowledge Base Retrieval in Intent Recognition**: Enables knowledge base enhancement during intent recognition for better skill identification accuracy
+  - Intelligently extracts real user input, excludes prompt template interference
+  - Combines server documentation (command guides/rules/gameplay) to assist intent judgment
+- **Scoreboard Sidebar Output Carrier**: Brand new right sidebar output method, perfect for long AI responses
+  - Supports up to 15 lines with 128 characters per line (Minecraft 1.13+)
+  - Auto-pagination: automatically splits into multiple pages when exceeding 15 lines
+  - Doesn't block game view, ideal for long AI responses (200-1500 characters)
+  - Title auto-sync: directly uses `ai_prefix` configuration
+- **Folia/lophine Thread Safety Compatibility**: Full support for Folia and its branches region-based thread scheduling
+  - Player-related APIs automatically execute in player's region thread
+  - Zero impact on Spigot end, fully backward compatible
+- **Independent Thinking Message Configuration**: `output.thinking_channel` independently controls "Thinking..." prompt output carrier
+
+### 🔧 Improvements
+- **Built-in Config File Management**: Encapsulated ConfigResourceUtil utility class, unified all config file reading and initialization logic
+- **Logging System Standardization**: Fully adopted PluginLogger replacing scattered logging calls, structured tag output
+- **Bukkit API Data Return Standardization**: Unified field naming for all API returned data, item names auto-translated to Chinese
+- **Intent Classifier Removal**: Completely removed BM25 intent classifier, all requests go directly to LLM intent recognition for better accuracy
+- **Handler Architecture Refactor**: Each Handler directly implements AIResponseHandler interface with clearer responsibilities
+- **Package Structure Optimization**: Reorganized code by functionality (enums/manager/output/handler)
+- **Configuration Streamlining**: Unified stream output configuration to `output.stream.*`, removed redundant `output.broadcast.*` and `settings.enable_stream_output`
+
+### ⚠️ Compatibility
+- Added `output/` configuration section (includes stream/default_channel/scenarios/boss_bar/title/sidebar/thinking_channel)
+- New SIDEBAR output carrier
+- Removed `output.broadcast.*` configuration section (public broadcast now uses default_channel)
+- Removed `settings.enable_stream_output` configuration item (unified to output.stream.enabled)
+- Fully backward compatible, default configuration maintains CHAT carrier
+
+---
+
+## v1.4.4 - Multi-Step Array Index, CUSTOM Generic AFK Task, BM25 Semantic Scoring Intent Classifier, Skill Prompt Optimization
+
+### ✨ New Features
+- **Multi-Step Task Array Index Access**: supports `{step_x.array_field[0].field_name}` format to reference specific elements in list data
+- **CMI Skill Integration**: supports CMI plugin features for homes, warps, teleportation, player info queries (8 Actions)
+- **CUSTOM Generic Condition Polling Task**: AFK task system now supports generic custom task type, monitoring any Skill's numeric return values
+  - Supports 6 comparison operators: less_than / less_than_or_equal / greater_than / greater_than_or_equal / equal / not_equal
+  - Use cases: health monitoring, level monitoring, balance monitoring, any numeric condition monitoring
+- **BM25 Semantic Scoring Intent Classifier**: Zero maintenance Skill index + LLM intent recognition two-stage architecture
+  - Intelligent pre-classifier based on BM25 semantic scoring, automatically builds virtual document index from Skill metadata
+  - 7-step pre-classification: keyword short-circuit → chat sentence recognition → BM25 scoring → imperative sentence bonus → threshold judgment
+  - Response speed optimization: from ~3-8 seconds to ~2-8 seconds
+  - Classification simplified: from 5 types to 2 types (NORMAL_CHAT + SKILL_INTENT)
+
+### 🔧 Improvements
+- **Enhanced placeholder parsing**: supports array index format `{step_1.warps[0].warp_name}`, backward compatible with old format `{step_1.field_name}`
+- **Skill Prompt Compression**: significantly reduced LLM prompt token consumption (approximately 1300-1900 tokens saved per request)
+  - apis.yml: removed 15 usage_scenarios data blocks (-20.8%)
+  - CMISkill.yml: hints reduced from 6 to 3 (-50%)
+  - MarketQuerySkill.yml: hints reduced from 8 to 3 (-62.5%)
+- **Intent Recognition Prompt Optimization**: simplified Skill descriptions, removed redundant data field explanations
+- **LLM Secondary Analysis Word Limit**: added 400 character limit in analysis_prompt_suffix to prevent overly long responses
+- **CUSTOM task re-entry prevention**: stops polling before executing callback to prevent duplicate triggers
+- **CUSTOM task fault tolerance**: Skill execution failure or timeout doesn't interrupt task, continues next polling cycle
+- **CUSTOM task online check**: each polling cycle checks if creator is online, auto-cancels if offline
+- **Display format optimization**: home/warp name display adds clear labels to avoid LLM confusing name with world name
+- **CMI feature trimming**: removed unnecessary economy system features (query_item_worth)
+
+### 🗑️ Removed
+- `HEALTH_WATCH` enum value (replaced by generic CUSTOM type)
+- `BukkitAPIMetadata.usageScenarios` field and loading logic
+
+### 📚 Documentation Updates
+- **Skill-SPI-Integration-Guide.md**: added array index placeholder format description
+- **Bukkit API Reference.md**: updated multi-step data passing description for potion effects API
+- **AFK Task System Guide.md**: added complete CUSTOM condition polling documentation
+- **System Architecture Details.md**: complete description of BM25 semantic scoring intent classifier
+- **Intent Recognition Prompt Configuration Guide.md**: BM25 Stage One detailed process and configuration examples
+- **Built-in Skills and Events Capability List.md**: renamed and added zero maintenance Skill index description
+- **All documentation synchronized**: README, Server Owner Guide, System Architecture, Document Index, Changelog in both Chinese and English
+
+### ⚠️ Compatibility
+- Placeholder parsing is backward compatible, old format `{step_x.field}` continues to work
+- Added CMI plugin optional dependency (features auto-disabled when not installed)
+- New permission node: kilacraft.cmi.teleport
+- New configuration file: intent_keywords.yml (BM25 semantic scoring parameters)
+- New configuration item: `check-interval-ticks` in config.yml (CUSTOM task polling interval)
+- analysis_prompt_suffix in config.yml added 400 character limit
+- Fully backward compatible, recommend using /kilacraft reload to reload configuration
+
+---
+
 ## v1.4.3 - Multi-Step Task Error Resilience, Analysis Architecture Upgrade, Bukkit API Expansion, Response Experience Optimization & AFK Task System
 
 ### ✨ New Features
@@ -74,7 +190,7 @@ This file records all important changes to the Kilacraft-AI plugin.
 
 ---
 
-## v1.4.2 - Paper API Dependency Removal & Java 17 Compatibility Optimization
+## v1.4.2 - Paper API Dependency Removal and Java 17 Compatibility Optimization
 
 ### ✨ New Features
 - Fully compatible with Spigot 1.16.5+ standard API, removed all Paper-specific interface dependencies
@@ -387,4 +503,4 @@ This file records all important changes to the Kilacraft-AI plugin.
 
 ---
 
-**Last Updated**: 2026-04-10
+**Last Updated**: 2026-04-15
