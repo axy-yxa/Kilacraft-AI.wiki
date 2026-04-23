@@ -539,11 +539,3 @@ Kilacraft-AI v1.4.5 introduces a **non-cooperative security filtering mechanism*
 | Command Execution | Write (Indirect) | Execute via dispatchCommand, constrained by permissions |
 | CMI Data | Read-Only | Query homes, warps, player info, cannot directly modify |
 | Market Data | Read-Only | Query prices, items, cannot directly modify |
-
----
-
-> **Last Updated**: 2026-04-19  
-> **Plugin Version**: 1.5.0+  
-> **Total Skills**: 6 (AFKTaskSkill, GenericBukkitAPI, CMISkill, CommandSkill, BukkitFXSkill, MarketQuerySkill)  
-> **Total API Actions**: 60+ (GenericBukkitAPI) + 8 (CMISkill) + 2 (BukkitFXSkill) + 7 (MarketQuerySkill)  
-> **Total Event Listeners**: 11 (S-level 7 + A-level 4)
