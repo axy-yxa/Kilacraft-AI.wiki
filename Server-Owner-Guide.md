@@ -1,7 +1,7 @@
-# Kilacraft-AI - Lightweight AI Agent Built for Minecraft Servers
+# Kilacraft-AI - Server Owner Guide
 
-> **🚀 v1.4.5 Officially Released** | Zero Dependencies · Low Memory · High Performance · Easy to Extend · Fully Open Source  
-> Enable every Minecraft server to have an intelligent AI assistant
+> **Last Updated**: 2026-04-23  
+> **Description**: This document provides complete configuration and usage instructions for server administrators
 
 ---
 
@@ -28,6 +28,7 @@
 - **Gitee**: https://gitee.com/zm_mmm/kilacraft-ai
 - **Official Chinese Wiki**: [Click Here](https://gitee.com/zm_mmm/kilacraft-ai/wikis/%E6%96%87%E6%A1%A3%E7%B4%A2%E5%BC%95)
 - **Official English Wiki**: [Click Here](https://github.com/axy-yxa/Kilacraft-AI/wiki)
+- **Discord**: https://discord.gg/nNmhcZHDxr
 - **QQ Group**: 1094391147
 - **Email**: 1456133139@qq.com
 
@@ -211,13 +212,13 @@ knowledge:
   custom_dictionary:
     enabled: true  # Enable custom dictionary
     words:
-      - "圈地"  # claim land
-      - "领地"  # territory
-      - "红石"  # redstone
-      - "附魔"  # enchantment
-      - "村民交易"  # villager trading
-      - "刷怪塔"  # mob farm
-      - "末影龙"  # Ender Dragon
+      - "claim"  # claim land
+      - "territory"  # territory
+      - "redstone"  # redstone
+      - "enchantment"  # enchantment
+      - "villager_trading"  # villager trading
+      - "mob_farm"  # mob farm
+      - "ender_dragon"  # Ender Dragon
       # Add your server-specific terms...
 ```
 
@@ -1025,6 +1026,43 @@ If you're a plugin developer, welcome to:
 
 ---
 
+## 🔍 Skill Global Registry & Review Process
+
+### 📊 Real-Time Skill Usage Statistics
+
+Kilacraft-AI provides a **Skill Global Registry page** that displays in real-time the Skill usage inventory, server counts, and security review status worldwide:
+
+👉 **View Registry**: https://axy-yxa.github.io/Kilacraft-AI/skill-registry.html
+
+**Registry Features:**
+- 📈 Real-time display of server usage count for each Skill
+- 🟢 Security status badges: Official / Verified / Unverified
+- 🔍 Distinguishes built-in Skills from third-party SPI Skills
+- 📋 Sorted by server count in descending order
+
+### 🛡️ Skill Review Process
+
+Want your Skill to be whitelisted? After review, users will see 🟢 Verified badge on the registry page.
+
+**How to submit**: Create a new Issue on [GitHub Issues](https://github.com/axy-yxa/Kilacraft-AI/issues) or [Gitee Issues](https://gitee.com/zm_mmm/kilacraft-ai/issues) with title `[Skill Review] Your Skill Name`
+
+**Required information:**
+1. **Skill name** (must match registration)
+2. **Source code or JAR** (required for security review)
+3. **Description** (brief explanation of what the Skill does)
+4. **Permissions** (Bukkit permissions needed or plugin dependencies)
+5. **Documentation** (optional, if you have usage docs or Wiki)
+
+**Review criteria:**
+- ✅ Does not manipulate other players' data (unless explicitly stated and justified)
+- ✅ Does not execute dangerous commands (op-level commands, file I/O, etc.)
+- ✅ No malicious network requests or data exfiltration
+- ✅ Proper resource cleanup (no memory leaks)
+
+Once approved, your Skill will be added to the whitelist and marked as 🟢 Verified on the registry page.
+
+---
+
 ## ❓ Frequently Asked Questions FAQ
 
 ### Q1: Are API costs high?
@@ -1160,8 +1198,4 @@ We welcome community contributions! If you have any suggestions or discover prob
 
 This project uses **MIT License** - See [LICENSE](../LICENSE) file for details
 
----
 
-> **Last Updated**: 2026-04-16
-> **Applicable Plugin Version**: Kilacraft-AI 1.4.5+
-> **Open Source License**: MIT License
