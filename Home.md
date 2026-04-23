@@ -1,7 +1,8 @@
 # Kilacraft-AI Document Index
-> **Version**: v1.4.3  
-> **Language**: English  
-> **Last Updated**: 2026-04-11
+
+> **Last Updated**: 2026-04-23  
+> **Description**: This document provides a complete index of all Kilacraft-AI documentation, helping users quickly find the documentation they need
+
 ---
 ## 📚 Document Overview
 This document index lists all Chinese technical documents of the Kilacraft-AI project to help you quickly find the required information.
@@ -351,7 +352,7 @@ This document index lists all Chinese technical documents of the Kilacraft-AI pr
 6. If developing AFK tasks, read the [AFK Task System Guide](https://github.com/axy-yxa/Kilacraft-AI/wiki/AFK-Task-System-Guide)
 ---
 ## 📝 Document Maintenance
-- **Last Updated**: 2026-04-07
+- **Last Updated**: 2026-04-12
 - **Maintainer**: Zm_Mmm
 - **Feedback Channels**: [GitHub Issues](https://github.com/axy-yxa/Kilacraft-AI/issues) | [Gitee Issues](https://gitee.com/zm_mmm/kilacraft-ai/issues)
   If you find document errors or need to add content, please submit an Issue or Pull Request!
