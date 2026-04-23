@@ -1,8 +1,78 @@
 # Kilacraft-AI Changelog
 
-## 📝 Version Notes
+> **Last Updated**: 2026-04-23  
+> **Description**: This file records all important changes to the Kilacraft-AI plugin
 
-This file records all important changes to the Kilacraft-AI plugin.
+---
+
+## v1.5.0 - Comprehensive Internationalization, Prompt Optimization, Tokenization Noise Exclusion, Skill Registry Upgrade
+
+### ✨ New Features
+- **Comprehensive Internationalization (i18n) Architecture**: New I18nService with Chinese original text as key translation engine, all player output messages fully support multiple languages (built-in 821 lines English translation, complete English versions for Skill configs/knowledge base/prompts/vocabulary)
+- **Tokenization Noise Exclusion Optimization**: Refactored ChineseTextUtil and EnglishTextProcessor, new TextProcessor interface supporting automatic Chinese/English tokenization strategy switching, unified text normalization
+- **Sidebar Output Carrier Internationalization**: ScoreboardManager supports dynamic sidebar content generation based on player language, auto-pagination and multi-language character length adaptation
+- **Skill Registry Optimization**: Updated skill-registry.html, optimized Skill metadata reporting logic, supporting real-time usage statistics and security review status display
+
+### 🔧 Improvements
+- **Prompt Optimization**: Streamlined intent_prompts.yml redundant descriptions, enhanced continuous conversation rules, improved LLM intent recognition accuracy
+- **GenericLLMProvider Refactor**: Optimized HTTP connection pool, retry mechanism and streaming response processing, reduced first-character latency
+- **Knowledge Base Format Optimization**: Unified sounds_particles.md and statistics.md structure, reduced minimum segment character size, improved BM25 retrieval matching rate
+- **Configuration System Enhancement**: ConfigManager/IntentPromptConfigManager/SkillConfigManager support automatic detection and fallback mechanism for Chinese and English configuration files
+- **Output Pipeline Internationalization**: KilacraftCommand, ChatListener, AIRequestHandler, AIResponsePipeline, SoundEffectManager and other core entries fully integrated with I18nService
+- **AFK Task Internationalization**: 12 AFK task types and ConditionPlan/ConditionEvaluator support multi-language message output and threshold display
+- **Core Component Optimization**: BukkitStatsSkill, BukkitAPIExecutor, KnowledgeBaseManager, KnowledgeRetriever, SkillIntentRecognizer, TaskExecutor, MarketQuerySkill, CMISkill, CommandSkill and others support multi-language formatted output and retrieval
+
+### 📚 Documentation Updates
+- **README / README.zh.md**: Version updated to 1.5.0, Bukkit API count 58 → 72
+- **Changelog / 更新日志**: Chinese and English synchronized with new v1.5.0 version record
+- **All technical documents**: Version uniformly updated to 1.5.0, last update date synchronized to 2026-04-23
+- **Skill Registry page**: Real-time update of Skill usage statistics and security review status (51 updates)
+
+### ⚠️ Compatibility
+- New `i18n/`, `knowledge/en/`, `internal/vocabulary/en/` directories (auto-created on first startup)
+- All Skill configuration files add `_en.yml` English versions, new `intent_prompts_en.yml`, `language_en.yml`, `personalities_en.yml`
+- `config.yml` adds `language` configuration item (default `zh`, supports `zh`/`en`)
+- Fully backward compatible, defaults to Chinese, no configuration changes needed to run normally
+
+---
+
+## v1.4.6 - BukkitStatsSkill Statistics Query, Environment Perception APIs, Three-Layer Inventory Design
+
+### ✨ New Features
+- **BukkitStatsSkill Vanilla Statistics Query**: Query player Minecraft vanilla cumulative statistics (career records)
+  - Knowledge base driven: `knowledge/statistics.md` provides BM25 retrieval for 80+ statistic enums
+  - Supports four statistic types: UNTYPED (no param), ITEM (requires material), BLOCK (requires material), ENTITY (requires entity_type)
+  - Smart formatting: distance auto-converts cm → meters/km, time auto-converts ticks → readable time
+  - Multi-step data passing: returns statistic/value/statistic_type fields, supports AFK CUSTOM polling condition monitoring
+  - 30+ common EntityType Chinese translations, Material reuses ItemTranslator
+- **14 New BukkitAPI Configurations**:
+  - **Three-layer Inventory Design**: Ultra-lightweight (inventory_usage) → Summary (inventory/ender_chest) → Container content (open_container)
+  - **Environment Perception**: Feet block (feet_block), last damage cause (last_damage), world border (world_border)
+  - **Combat Assistance**: Absorption hearts, arrows in body, invincibility ticks, fall distance
+  - **Exploration Assistance**: Currently open inventory, compass target location
+- **Full DamageCause Enum Translation**: 33 damage causes covered (1.16.5 compatible)
+
+### 🔧 Improvements
+- **Knowledge Base Driven Skill Pattern**: BukkitStatsSkill and BukkitFXSkill adopt unified architecture — knowledge base retrieval + LLM parameter passing
+- **Knowledge Base Tokenization Optimization**: Unified text normalization, all whitespace characters (including newlines, tabs) normalized to single space, preventing HanLP tokenization anomalies
+- **Skill Description Standard**: All query Skill action descriptions must declare returned data fields, ensuring multi-step task placeholder references
+- **Hints Conflict Avoidance**: Clear boundary between "cumulative statistics vs current state", preventing conflicts with HP/hunger real-time state queries
+- **Custom AFK Task String Threshold Support**: CUSTOM task condition_plan now supports string type thresholds (e.g., block name "GRASS_BLOCK"), fixing original NumberFormatException issue
+  - ConditionPlan added thresholdStr field, distinguishing numeric/string comparison paths
+  - ConditionEvaluator added extractStringValue/compareString methods, supporting equal/not_equal string operators
+  - Log display optimization: string thresholds and current values display as readable names, avoiding LLM confusion
+
+### 📚 Documentation Updates
+- **Built-in Skills and Events Capability List**: Added BukkitStatsSkill and 14 new APIs
+- **Bukkit API Reference**: Added 14 new API details
+- **Server Owner Guide**: Added Skill Global Registry & Review Process section, Discord contact
+- **Changelog**: Chinese and English synchronized
+- **README**: Updated Bukkit API count 58 → 72, added Skill registry entry, Discord community entry, sponsor perks description, Skill review process
+
+### ⚠️ Compatibility
+- New `bukkit_stats` Skill (knowledge base `statistics.md` auto-loads)
+- New permission node: `kilacraft.bukkit_stats` (default true)
+- Fully backward compatible, no existing config changes needed
 
 ---
 
@@ -47,6 +117,7 @@ This file records all important changes to the Kilacraft-AI plugin.
   - Auto-pagination: automatically splits into multiple pages when exceeding 15 lines
   - Doesn't block game view, ideal for long AI responses (200-1500 characters)
   - Title auto-sync: directly uses `ai_prefix` configuration
+- **bStats Anonymous Metrics Integration**: Collects skill usage distribution, request types, AFK task types and other anonymous usage data via bStats (can be disabled via metrics config option)
 - **Folia/lophine Thread Safety Compatibility**: Full support for Folia and its branches region-based thread scheduling
   - Player-related APIs automatically execute in player's region thread
   - Zero impact on Spigot end, fully backward compatible
@@ -137,7 +208,7 @@ This file records all important changes to the Kilacraft-AI plugin.
   - Command integration: `/kilacraft afk` (query), `/kilacraft afk cancel` (cancel)
 - Built-in vocabulary loading: loads vocabulary files from internal/vocabulary/ directory in JAR package
 - Three-layer keyword extraction strategy: original query + segmentation result + TF-IDF keywords, compatible with both short text and long documents
-- Single-character query optimization: supports queries like "弓"、"剑" through custom dictionary and stop word checks
+- Single-character query optimization: supports single-character queries like "bow", "sword" through custom dictionary and stop word checks
 - Structured result output: step execution status marked as [SUCCESS]/[FAILURE]/[SKIPPED], facilitating LLM secondary analysis
 - AI response Markdown auto-conversion: LLM output in Markdown format (**bold**, *italic*, `code`) is automatically converted to Minecraft color codes
 - Enhanced continuous conversation rules: added [Real-time Data Re-fetch Rule] and [Multi-step Task Repetition Rule] to resolve pronoun reference and multi-step truncation issues
@@ -170,7 +241,7 @@ This file records all important changes to the Kilacraft-AI plugin.
 - AFK Task System optimization: factory pattern decoupling, context consistency optimization, delayed feedback without history injection
 
 ### 📚 Documentation Updates
-- **Server Owner Guide / 服主指南.md**: Added AFK Task System section (feature showcase, usage examples, command list)
+- **Server Owner Guide**: Added AFK Task System section (feature showcase, usage examples, command list)
 - **README.md / README.en.md**: Added AFK Task System to core features, added callback mode to usage examples
 - **AFK Task System Guide.md**: 658 lines system architecture documentation
 - **Bukkit Event Listener Reference Manual.md**: 642 lines detailed documentation
@@ -502,5 +573,3 @@ This file records all important changes to the Kilacraft-AI plugin.
 - Rate limiting, world restriction checks
 
 ---
-
-**Last Updated**: 2026-04-15
