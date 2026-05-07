@@ -11,7 +11,7 @@ This document index lists all Chinese technical documents of the Kilacraft-AI pr
 ### 👥 Server Owner/Administrator Documents
 | Document Name | Description | Target Audience |
 |--------------|-------------|----------------|
-| [Server Owner's Guide](./Server Owner Guide.md) | Complete installation, configuration, and usage guide | Server Administrators |
+| [Server Owner's Guide](./Server-Owner-Guide.md) | Complete installation, configuration, and usage guide | Server Administrators |
 | [Changelog](https://github.com/axy-yxa/Kilacraft-AI/wiki/Changelog) | Version history and change descriptions | Everyone |
 ### 🔌 Developer Documents
 | Document Name | Description | Target Audience |
