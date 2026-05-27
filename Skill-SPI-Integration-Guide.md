@@ -1,6 +1,6 @@
 # Kilacraft-AI - Skill SPI Integration Guide
 
-> **Last Updated**: 2026-04-23  
+> **Last Updated**: 2026-05-11  
 > **Description**: This document guides plugin developers on how to integrate custom skills into Kilacraft-AI through the Skill SPI interface
 
 ---
@@ -18,11 +18,12 @@
 9. [Security Interceptor (Important)](#9-security-interceptor-important)
 10. [Naming Conventions and Conflict Resolution](#10-naming-conventions-and-conflict-resolution)
 11. [Configuration Support (Optional)](#11-configuration-support-optional)
-12. [Complete Example: Player Stats Query Plugin](#12-complete-example-player-stats-query-plugin)
+12. [Complete Examples](#12-complete-examples)
 13. [Development Dependency Configuration](#13-development-dependency-configuration)
 14. [Lifecycle and Loading Order](#14-lifecycle-and-loading-order)
 15. [FAQ](#15-faq)
 16. [API Reference](#16-api-reference)
+17. [Publish & Review](#17-publish--review)
 
 ---
 
@@ -102,24 +103,24 @@ Add to your plugin project's `pom.xml`:
 <dependency>
     <groupId>com.zm</groupId>
     <artifactId>Kilacraft-Skill-API</artifactId>
-    <version>1.4.3</version>
-    <scope>system</scope>
-    <systemPath>${project.basedir}/libs/Kilacraft-Skill-API-1.4.3.jar</systemPath>
+    <version>2.0.0</version>
+        <scope>system</scope>
+        <systemPath>${project.basedir}/libs/Kilacraft-Skill-API-2.0.0.jar</systemPath>
 </dependency>
 ```
 
 > **Note**:
 > 1. This dependency is `compileOnly`, will not be packaged into your plugin JAR
-> 2. **JAR filename includes version number**, adjust the filename in `<systemPath>` according to the actual downloaded file (e.g., `Kilacraft-Skill-API-1.4.3.jar`)
+> 2. **JAR filename includes version number**, adjust the filename in `<systemPath>` according to the actual downloaded file (e.g., `Kilacraft-Skill-API-2.0.0.jar`)
 
 ### Step 2: Implement Skill Interface
 
 ```java
 package com.example.myplugin.skills;
 
-import com.zm.kilacraftAI.skills.framework.Skill;
-import com.zm.kilacraftAI.skills.framework.SkillContext;
-import com.zm.kilacraftAI.skills.framework.SkillResult;
+import com.zm.kilacraftAI.skill.Skill;
+import com.zm.kilacraftAI.skill.SkillContext;
+import com.zm.kilacraftAI.skill.SkillResult;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -140,7 +141,7 @@ public class HelloWorldSkill implements Skill {
     @Override
     public Map<String, String> getActions() {
         return Map.of(
-            "greet", "Send a greeting to the specified player"
+                "greet", "Send a greeting to the specified player"
         );
     }
 
@@ -149,13 +150,18 @@ public class HelloWorldSkill implements Skill {
         Player player = context.getPlayer();
         String name = player != null ? player.getName() : "Stranger";
         return CompletableFuture.completedFuture(
-            SkillResult.success("Hello, " + name + "! Welcome to use AI Assistant!")
+                SkillResult.success("Hello, " + name + "! Welcome to use AI Assistant!")
         );
     }
 
     @Override
     public boolean isAvailable(SkillContext context) {
         return true;  // Always available
+    }
+
+    @Override
+    public String getRequiredPermission() {
+        return "myplugin.hello";  // Skill-level permission node
     }
 }
 ```
@@ -167,8 +173,8 @@ In your plugin main class:
 ```java
 package com.example.myplugin;
 
-import com.zm.kilacraftAI.skills.framework.Skill;
-import com.zm.kilacraftAI.skills.framework.spi.SkillProvider;
+import com.zm.kilacraftAI.skill.Skill;
+import com.zm.kilacraftAI.skill.SkillProvider;
 import com.example.myplugin.skills.HelloWorldSkill;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -181,10 +187,10 @@ public class MyPlugin extends JavaPlugin implements SkillProvider {
         // Register SkillProvider in onEnable
         // Kilacraft-AI will automatically scan and discover after server starts
         getServer().getServicesManager().register(
-            SkillProvider.class,
-            this,
-            this,
-            org.bukkit.plugin.ServicePriority.Normal
+                SkillProvider.class,
+                this,
+                this,
+                org.bukkit.plugin.ServicePriority.Normal
         );
         getLogger().info("SkillProvider registered, waiting for Kilacraft-AI discovery...");
     }
@@ -211,6 +217,12 @@ api-version: '1.21'
 # Declare soft dependency to ensure Kilacraft-AI is loaded
 softdepend:
   - Kilacraft-AI
+
+# Declare Skill-level permission node (Kilacraft-AI queries via Player.hasPermission())
+permissions:
+  myplugin.hello:
+    description: Allow using AI greeting skill
+    default: true  # Available to all players
 ```
 
 ### Done!
@@ -252,6 +264,24 @@ public interface Skill {
     default boolean isAvailable(SkillContext context) {
         return true;
     }
+
+    /**
+     * Get the permission node required to use this skill (required)
+     *
+     * <p>Used for permission pre-check filtering during intent recognition:
+     * if the caller doesn't have this permission, the Skill description
+     * will not be injected into the LLM prompt.</p>
+     *
+     * <p>Third-party Skills declare their own permission nodes
+     * (in plugin.yml), Kilacraft-AI queries via Player.hasPermission()
+     * at runtime with zero coupling.</p>
+     *
+     * <p>The permission node's default value controls default behavior:
+     * default: true means available to all players, default: op means admin only.</p>
+     *
+     * @return Permission node (must not return null)
+     */
+    String getRequiredPermission();
 }
 ```
 
@@ -593,35 +623,86 @@ public CompletableFuture<SkillResult> execute(SkillContext context) {
 
 ## 8. Permission and Availability Control
 
-### 8.1 isAvailable() Check
+### 8.1 Permission Pre-check Filtering (getRequiredPermission)
+
+```java
+@Override
+public String getRequiredPermission() {
+    return "myplugin.query.stats";  // Skill-level permission node
+}
+```
+
+> **Important**: `getRequiredPermission()` returns a **Skill-level** permission, not an Action-level one. It controls whether the entire Skill (including all Actions) description is injected into the LLM prompt.
+
+**Timing**: Intent recognition phase (when building the LLM system prompt).
+
+**Effect**: If the caller doesn't have this permission, the Skill's name, description, and action list will **not** be injected into the LLM prompt. The LLM won't even know this Skill exists. This avoids:
+- LLM incorrectly matching to unauthorized Skills
+- Wasting prompt tokens
+- Information leakage (exposing the existence of admin-only features)
+
+**Skill-level vs Action-level Permissions**:
+
+| Level | Scope | Phase | Implementation |
+|-------|-------|-------|---------------|
+| **Skill-level** | Entire Skill visibility | Intent recognition (prompt building) | `getRequiredPermission()` |
+| **Action-level** | Single Action executability | Skill execution time | Check inside `execute()` |
+
+- **Skill-level permission**: Server owner disables a player's Skill permission → the player cannot see this Skill at all (not in prompt), providing the most thorough isolation
+- **Action-level permission** (optional): Skill-level permission is granted, but a specific Action has additional permission checks inside `execute()` → AI can see all Actions and may orchestrate them, but execution is blocked at runtime
+
+> ⚠️ **Note**: If a Skill mixes Actions with different permission levels (e.g., regular player Actions + admin-only Actions), AI may orchestrate an Action the player isn't authorized to execute, causing execution failure. **It's strongly recommended to follow the Skill Cohesion Principle (see below) and split Actions with different permission levels into separate Skills**.
+
+**Third-party Skill Permission Declaration**: Declare permission nodes in your own `plugin.yml`. Kilacraft-AI queries via `Player.hasPermission()` at runtime with zero coupling:
+
+```yaml
+# Your plugin.yml
+permissions:
+  myplugin.admin.stats:
+    description: Allow using AI to query player statistics
+    default: op
+```
+
+**Difference from isAvailable()**:
+
+| | `getRequiredPermission()` | `isAvailable()` |
+|---|---|---|
+| Phase | Before intent recognition (prompt building) | Before Skill execution |
+| Purpose | Controls Skill visibility to LLM | Controls whether Skill can execute |
+| Typical scenario | Permission control (hide unauthorized Skills from LLM) | Runtime checks (dependency plugin installed?) |
+
+**Skill Cohesion Principle**: It's recommended that all Actions in a Skill target the same class of users. Avoid mixing admin-only Actions with regular-player Actions in the same Skill. This allows precise `getRequiredPermission()` settings and prevents unauthorized Skill descriptions from polluting the intent recognition prompt.
+
+### 8.2 isAvailable() Check
 
 ```java
 @Override
 public boolean isAvailable(SkillContext context) {
-    // Example: Check if player has permission
-    Player player = context.getPlayer();
-    if (player == null) {
-        return false;  // Console not available
-    }
-    return player.hasPermission("myplugin.skill.use");
+    // Example: Check if dependency plugin is installed
+    return Bukkit.getPluginManager().getPlugin("MyEconomy") != null;
 }
 ```
+
+> **Note**: `isAvailable()` should be used for **runtime availability checks** (e.g., dependency plugin installed), not for permission checks. Permission control should be declared via `getRequiredPermission()`, automatically filtered by the framework during intent recognition.
 
 **Call timing**: This method is called before each Skill execution.
 
 **Effect of returning false**: User receives "Sorry, this feature is temporarily unavailable" message.
 
-### 8.2 Permission System
+### 8.3 Permission System
 
-Kilacraft-AI's permission system is independent and doesn't affect your own permission checks. You have two control methods:
+Kilacraft-AI's permission system is independent and doesn't affect your own permission checks. You have two permission control methods:
 
-1. **Check in `isAvailable()`**: Suitable for simple available/unavailable judgments
-2. **Check in `execute()`**: Suitable for scenarios requiring specific reasons
+1. **Skill-level permission (required)**: Declare in `getRequiredPermission()` → Filter at intent recognition phase, LLM won't see unauthorized Skills
+2. **Action-level permission (optional)**: Check in `execute()` → Suitable for scenarios requiring specific reasons
+
+> **Not recommended** to do permission checks in `isAvailable()`. `isAvailable()` is for runtime availability checks (e.g., dependency plugin installed), not permission control.
 
 ```java
 @Override
 public CompletableFuture<SkillResult> execute(SkillContext context) {
     Player player = context.getPlayer();
+    // Action-level permission check example: transfer requires additional permission
     if (!player.hasPermission("economy.transfer")) {
         return CompletableFuture.completedFuture(
             SkillResult.failure("You don't have transfer permission")
@@ -749,7 +830,7 @@ When third-party Skill names conflict with already registered Skills (built-in o
 
 ---
 
-## 10. Configuration Support (Optional)
+## 11. Configuration Support (Optional)
 
 Kilacraft-AI built-in Skills use `SkillConfig` for configuration management (description, actions, hints, etc. are all configurable). But third-party Skills **don't need** to follow this mechanism, you can use your own configuration approach.
 
@@ -795,18 +876,18 @@ public List<Skill> getSkills() {
 
 ---
 
-## 11. Complete Example: Player Stats Query Plugin
+## 12. Complete Examples
 
 Here's a complete third-party plugin example that queries player health, hunger, and experience level.
 
-### Skill Implementation
+### 12.1 Player Stats Query Plugin
 
 ```java
 package com.example.statsplugin.skills;
 
-import com.zm.kilacraftAI.skills.framework.Skill;
-import com.zm.kilacraftAI.skills.framework.SkillContext;
-import com.zm.kilacraftAI.skills.framework.SkillResult;
+import com.zm.kilacraftAI.skill.Skill;
+import com.zm.kilacraftAI.skill.SkillContext;
+import com.zm.kilacraftAI.skill.SkillResult;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -817,14 +898,14 @@ public class PlayerStatsSkill implements Skill {
 
     private static final String NAME = "player_stats_query";
     private static final String DESCRIPTION =
-        "Query player status information, including health, hunger, and experience level. " +
-        "Returned data contains health, max_health, food_level, level, total_exp fields, " +
-        "for multi-step task parameter passing.";
+            "Query player status information, including health, hunger, and experience level. " +
+                    "Returned data contains health, max_health, food_level, level, total_exp fields, " +
+                    "for multi-step task parameter passing.";
 
     private static final Map<String, String> ACTIONS = Map.of(
-        "query_health", "Query player's current health. Returned data contains health and max_health fields.",
-        "query_food", "Query player's current hunger. Returned data contains food_level field.",
-        "query_experience", "Query player's current experience level. Returned data contains level and total_exp fields."
+            "query_health", "Query player's current health. Returned data contains health and max_health fields.",
+            "query_food", "Query player's current hunger. Returned data contains food_level field.",
+            "query_experience", "Query player's current experience level. Returned data contains level and total_exp fields."
     );
 
     @Override
@@ -856,17 +937,22 @@ public class PlayerStatsSkill implements Skill {
                 case "query_food" -> queryFood(player);
                 case "query_experience" -> queryExperience(player);
                 default -> CompletableFuture.completedFuture(
-                    SkillResult.failure("Unknown action: " + action));
+                        SkillResult.failure("Unknown action: " + action));
             };
         } catch (Exception e) {
             return CompletableFuture.completedFuture(
-                SkillResult.failure("Query failed: " + e.getMessage()));
+                    SkillResult.failure("Query failed: " + e.getMessage()));
         }
     }
 
     @Override
     public boolean isAvailable(SkillContext context) {
         return context.getPlayer() != null;
+    }
+
+    @Override
+    public String getRequiredPermission() {
+        return "statsplugin.query";  // Skill-level permission node
     }
 
     private CompletableFuture<SkillResult> queryHealth(Player player) {
@@ -876,8 +962,8 @@ public class PlayerStatsSkill implements Skill {
         data.put("health", health);
         data.put("max_health", maxHealth);
         return CompletableFuture.completedFuture(
-            SkillResult.success(
-                String.format("Health: %.1f/%.1f", health, maxHealth), data));
+                SkillResult.success(
+                        String.format("Health: %.1f/%.1f", health, maxHealth), data));
     }
 
     private CompletableFuture<SkillResult> queryFood(Player player) {
@@ -885,7 +971,7 @@ public class PlayerStatsSkill implements Skill {
         Map<String, Object> data = new HashMap<>();
         data.put("food_level", foodLevel);
         return CompletableFuture.completedFuture(
-            SkillResult.success("Hunger: " + foodLevel + "/20", data));
+                SkillResult.success("Hunger: " + foodLevel + "/20", data));
     }
 
     private CompletableFuture<SkillResult> queryExperience(Player player) {
@@ -895,8 +981,8 @@ public class PlayerStatsSkill implements Skill {
         data.put("level", level);
         data.put("total_exp", totalExp);
         return CompletableFuture.completedFuture(
-            SkillResult.success(
-                String.format("Level: %d, Total XP: %d", level, totalExp), data));
+                SkillResult.success(
+                        String.format("Level: %d, Total XP: %d", level, totalExp), data));
     }
 }
 ```
@@ -906,8 +992,8 @@ public class PlayerStatsSkill implements Skill {
 ```java
 package com.example.statsplugin;
 
-import com.zm.kilacraftAI.skills.framework.Skill;
-import com.zm.kilacraftAI.skills.framework.spi.SkillProvider;
+import com.zm.kilacraftAI.skill.Skill;
+import com.zm.kilacraftAI.skill.SkillProvider;
 import com.example.statsplugin.skills.PlayerStatsSkill;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -919,10 +1005,10 @@ public class StatsPlugin extends JavaPlugin implements SkillProvider {
     public void onEnable() {
         // Register SkillProvider to Bukkit ServicesManager (4 parameters)
         getServer().getServicesManager().register(
-            SkillProvider.class,
-            this,
-            this,
-            org.bukkit.plugin.ServicePriority.Normal
+                SkillProvider.class,
+                this,
+                this,
+                org.bukkit.plugin.ServicePriority.Normal
         );
         getLogger().info("StatsPlugin has registered SkillProvider");
     }
@@ -943,9 +1029,15 @@ main: com.example.statsplugin.StatsPlugin
 api-version: '1.21'
 softdepend:
   - Kilacraft-AI
+
+# Declare Skill-level permission node
+permissions:
+  statsplugin.query:
+    description: Allow using AI to query player status (health, hunger, experience level)
+    default: true  # Available to all players
 ```
 
-### 12. Complete Example: Command Execution Plugin
+### 12.2 Command Execution Plugin (Built-in Example)
 
 Following is a complete example showing how CommandSkill works. Note: CommandSkill is a built-in skill of Kilacraft-AI, available for all users.
 
@@ -975,7 +1067,7 @@ AI: Your level is 15, total XP: 3200. Hunger: 18/20.
 
 ---
 
-## 12. Development Dependency Configuration
+## 13. Development Dependency Configuration
 
 ### Maven
 
@@ -985,7 +1077,7 @@ AI: Your level is 15, total XP: 3200. Hunger: 18/20.
     <dependency>
         <groupId>com.zm.kilacraftAI</groupId>
         <artifactId>kilacraft-skill-api</artifactId>
-        <version>1.4.3</version>
+        <version>2.0.0</version>
         <scope>system</scope>
         <systemPath>${project.basedir}/libs/kilacraft-skill-api.jar</systemPath>
     </dependency>
@@ -1017,19 +1109,19 @@ dependencies {
 This JAR contains compiled classes for third-party developers to reference during compilation:
 
 ```
-com.zm.kilacraftAI.skills.framework.Skill
-com.zm.kilacraftAI.skills.framework.SkillContext
-com.zm.kilacraftAI.skills.framework.SkillResult
-com.zm.kilacraftAI.skills.framework.SkillIntent
-com.zm.kilacraftAI.skills.framework.spi.SkillProvider
-com.zm.kilacraftAI.skills.framework.spi.SkillRegistry
+com.zm.kilacraftAI.skill.Skill
+com.zm.kilacraftAI.skill.SkillContext
+com.zm.kilacraftAI.skill.SkillResult
+com.zm.kilacraftAI.skill.SkillIntent
+com.zm.kilacraftAI.skill.SkillProvider
+com.zm.kilacraftAI.skill.SkillRegistry
 ```
 
 > **This JAR should not and cannot be packaged into your plugin**. Provided by Kilacraft-AI main plugin at runtime.
 
 ---
 
-## 13. Lifecycle and Loading Order
+## 14. Lifecycle and Loading Order
 
 ```
 Server Startup
@@ -1064,7 +1156,7 @@ Ensures all third-party plugins have completed SkillProvider registration in `on
 
 ---
 
-## 14. FAQ
+## 15. FAQ
 
 ### Q: Does my plugin load first or does Kilacraft-AI load first?
 
@@ -1122,7 +1214,7 @@ For example, clearly state in description: `"Returned data contains item_name, p
 
 ---
 
-## 15. API Reference
+## 16. API Reference
 
 ### Skill Interface Methods
 
@@ -1134,6 +1226,7 @@ For example, clearly state in description: `"Returned data contains item_name, p
 | `getHints()` | `List<String>` | No | Hint information, default empty |
 | `execute(SkillContext)` | `CompletableFuture<SkillResult>` | Yes | Core execution logic |
 | `isAvailable(SkillContext)` | `boolean` | No | Availability check, default true |
+| `getRequiredPermission()` | `String` | **Yes** | Permission pre-check node, must declare |
 
 ### SkillProvider Interface Methods
 
@@ -1169,4 +1262,87 @@ For example, clearly state in description: `"Returned data contains item_name, p
 | `getData(Class<T>)` | `T` | Generic get data |
 | `toFuture()` | `CompletableFuture<SkillResult>` | Convert to Future |
 
+---
 
+## 17. Publish & Review
+
+Once you've developed a Skill, you need to choose a distribution method and **must submit it for security review**.
+
+### 17.1 Distribution Methods
+
+**Method 1: Integrate into Your Plugin (Recommended)**
+
+If your plugin already has a user base, integrating the Skill directly is the simplest approach:
+
+```java
+// Implement SkillProvider in your plugin main class
+public class MyPlugin extends JavaPlugin implements SkillProvider {
+    @Override
+    public void onEnable() {
+        getServer().getServicesManager().register(
+            SkillProvider.class, this, this, ServicePriority.Normal
+        );
+    }
+    
+    @Override
+    public List<Skill> getSkills() {
+        return List.of(new MyCustomSkill());
+    }
+}
+```
+
+**Advantages:**
+- ✅ No extra installation for users
+- ✅ Auto-registers via SPI
+- ✅ Low maintenance cost
+
+### Method 2: Create a Standalone Skill Plugin
+
+If you want to distribute the Skill independently:
+
+1. Create an independent Bukkit plugin project
+2. Implement the `SkillProvider` interface
+3. Publish to SpigotMC/GitHub
+4. Mark "Requires Kilacraft-AI 2.0+" in README
+
+**Example plugin.yml:**
+```yaml
+name: MyAwesomeSkill
+version: 1.0.0
+main: com.example.MySkillPlugin
+api-version: 1.21
+softdepend: [Kilacraft-AI]  # Soft dependency
+authors: [YourName]
+description: A custom skill for Kilacraft-AI
+```
+
+### 17.2 Security Review 
+
+**All third-party Skills must submit for security review**, regardless of distribution method. After approval, your Skill will be marked with a 🟢 Verified badge on the [Skill Global Registry](https://axy-yxa.github.io/Kilacraft-AI/skill-registry.html), helping server owners decide whether to trust it.
+
+**How to submit**: Create a new Issue on [GitHub Issues](https://github.com/axy-yxa/Kilacraft-AI/issues) with the title format `[Skill Review] Your Skill Name`
+
+**Required information**:
+1. **Skill name** (must match `getName()` return value)
+2. **Source code or JAR file** (required for security review)
+3. **Feature description** (brief explanation of what the Skill does)
+4. **Permission details** (the permission node returned by `getRequiredPermission()`, and permissions declared in `plugin.yml` with their `default` values)
+5. **Documentation link** (optional, usage docs or Wiki)
+
+**Review criteria**:
+- ✅ `getRequiredPermission()` is properly implemented, returns a non-null permission node
+- ✅ Permission node is declared in `plugin.yml` with reasonable `default` value (`true` for regular features, `op` for admin features)
+- ✅ No direct manipulation of other player data (unless explicitly declared and justified)
+- ✅ No dangerous commands (OP-level commands, file I/O, etc.)
+- ✅ No malicious network requests or data exfiltration
+- ✅ Proper resource cleanup (no memory leaks)
+
+Once approved, your Skill will be added to the `verified-skills.json` whitelist and marked with a 🟢 badge on the registry page.
+
+### 17.3 Best Practices
+
+- 📝 **Document thoroughly**: Provide clear usage instructions and configuration examples
+- 🧪 **Test thoroughly**: Ensure it works correctly in different scenarios
+- 🔒 **Mind security**: Don't perform dangerous operations, implement proper permission checks
+- 🎯 **Single responsibility**: One Skill does one thing, and does it well
+- 💬 **Collect feedback**: Watch for user Issues, continuously improve
