@@ -1,7 +1,401 @@
 # Kilacraft-AI Changelog
 
-> **Last Updated**: 2026-04-23  
-> **Description**: This file records all important changes to the Kilacraft-AI plugin
+> **Last Updated**: 2026-05-22  
+> **Description**: This file records all important changes to the Kilacraft-AI plugin  
+
+---
+
+## v2.1.0 - Server Admin Management (Health Monitoring, Player Analysis, Audit Log), Code Architecture Restructuring
+
+### ✨ New Features
+- **Server Health Monitoring System**: AI-powered intelligent server monitoring and diagnostics system, solving the problems of difficult-to-locate server lag and time-consuming performance troubleshooting
+  - **Zero-Configuration Auto-Monitoring**: Guardian thread runs 24/7 in the background, checking TPS, MSPT, CPU and other metrics every 10 seconds, automatically triggering diagnostics on anomaly detection
+  - **AI-Powered Diagnostics**: Uses reasoning models (e.g. DeepSeek R1) for deep performance analysis, automatically generating Markdown diagnostic reports with precise bottleneck identification
+  - **Server Activity Metrics Collection**: Captures chunk load changes and player distribution across worlds during the sampling window, compensating for Profiler's blind spot for non-CPU activities (I/O, disk, network)
+  - **Method-Level Hotspot Identification**: Based on Spark Profiler's call stack analysis, pinpointing issues at the code level and identifying specific plugin performance impacts. Auto mode uses full-duration sampling, consistent with manual mode
+  - **On-Demand Precision Analysis**: Supports `/kilacraft profile start [duration]` command for admins to analyze specific time periods as needed, solving intermittent performance issues
+  - **Intelligent Debouncing**: Alert cooldown, sliding window frequency limits prevent resource exhaustion and ensure system stability
+  - **External Notification**: When auto-triggered diagnostic analysis completes, push alert notifications to Discord or DingTalk group bots so admins are informed even when offline. Discord supports Embed card messages; DingTalk supports Markdown text + optional HMAC-SHA256 signature security. Push content only includes alert triggers, real-time snapshot metrics, and AI diagnosis summary — no full report file attachments to prevent sensitive information leakage
+  - **Independent Configuration Management**: New `admin.yml` config file for centralized management of monitoring thresholds, reasoning model settings, external notification channels, and diagnostic prompts
+- **Server Health Alert Query (ServerHealthSkill)**: Query historical health alert records via natural language
+- **Player Behavior Analysis (PlayerAnalysisSkill)**: Online player trends, active player rankings, new player inflow, profile analysis coverage, social graph insights
+- **Audit Log Query (AuditLogSkill)**: View AI skill execution records, usage statistics, and failure logs
+- New admin permission nodes: `kilacraft.admin.health`, `kilacraft.admin.player`, `kilacraft.admin.audit` (OP only by default)
+- Spark plugin added as a soft dependency; admin features auto-disable when Spark is absent without affecting other functionality. Paper 1.21+/Folia/Purpur/Leaf/Pufferfish bundles Spark built-in — no separate installation needed
+- New `/kilacraft notify test` command to test Discord/DingTalk notification channel configuration
+- Diagnostic report file output (Markdown format, auto-saved to `plugins/Kilacraft-AI/reports/`)
+
+### 🔧 Improvements
+- **Profile Analysis Prompt Temporal Optimization**: First-time analysis excludes temporary transient states; incremental analysis actively cleans up outdated temporary content, preventing short-lived activities from persisting across multiple versions
+- **Self-Monitoring Text Logic Reuse**: Extracted `DiagnosticReportGenerator.appendSelfMonitoring()` as a public static method, `ServerHealthGuardian` delegates to it, eliminating duplicate code
+- **MySQL Connection Failure Auto-Fallback to H2**: Automatically falls back to H2 embedded database when MySQL is unavailable during startup and hot-reload, ensuring persistence functionality remains available
+- **Hot-Reload Database Switch Resource Release Order**: Adjusted to close old Provider before creating new Provider, avoiding H2 TCP port conflicts
+- **Hot-Reload DAO tablePrefix Refresh Consistency**: All modules holding DAOs rebuild them during hot-reload to reflect the latest table prefix
+- **AI Greeting System Prompt & Injected Content Comprehensive Optimization**: Three-layer structured health alert output (abnormal metrics / involved plugins / hotspot methods + trigger paths), injected content perspective correction (AI perspective uses player name instead of "you"), last location world prefix, prompt rules comprehensive strengthening (rule #3 milestone generalization & vague description prevention), and full i18n audit governance
+
+### 🐛 Bug Fixes
+- **Fixed player profile version reset after hot-reload database switch (V8→V1)**: `reconcileOnlineProfiles()` did not reload profile from new database into memory cache, causing runtime state to overwrite new database's historical profile data
+- **Fixed NPE in `initializeAdminSystem` / `syncGuardianState` when `databaseManager` is not initialized**
+
+### ⚠️ Compatibility
+
+#### 🔴 SPI Skill Developer Notice (Breaking Change)
+
+**v2.1.0 includes a code package architecture restructuring. All third-party Skill plugins using the SPI mechanism must upgrade their `Kilacraft-Skill-API` dependency to the matching version and recompile.**
+
+- **Core interface package paths have changed** (affects all third-party Skills):
+  - `com.zm.kilacraftAI.skills.framework.Skill` → `com.zm.kilacraftAI.skill.Skill`
+  - `com.zm.kilacraftAI.skills.framework.SkillContext` → `com.zm.kilacraftAI.skill.SkillContext`
+  - `com.zm.kilacraftAI.skills.framework.SkillResult` → `com.zm.kilacraftAI.skill.SkillResult`
+  - `com.zm.kilacraftAI.skills.framework.SkillIntent` → `com.zm.kilacraftAI.skill.SkillIntent`
+  - `com.zm.kilacraftAI.skills.framework.SkillProvider` → `com.zm.kilacraftAI.skill.SkillProvider`
+- **Third-party Skills that are not upgraded will fail with `ClassNotFoundException` at server startup**, error message example:
+  `java.lang.ClassNotFoundException: com.zm.kilacraftAI.skills.framework.Skill`
+- **Fix**: Upgrade `Kilacraft-Skill-API` dependency to the v2.1.0 matching version, update all import statements (`skills.framework` → `skill`), and recompile the third-party Skill plugin
+- **Best Practice**: Third-party Skills should only depend on public interface classes in `skill-api.jar`, avoid directly referencing internal implementation classes
+
+#### Upgrading from v2.0.2
+1. Stop server, replace JAR, start — no database migration needed
+2. `admin.yml` config file is auto-generated on first startup
+3. Spark plugin and a configured reasoning model API key in `admin.yml` are required for server health monitoring features
+4. Admin management features default to OP-only access, no additional permission configuration needed
+5. **`database.yml` profile analysis prompts updated** (new rule #5 for temporal relevance). To get the full prompt optimization effect:
+   - Back up your custom config values in `database.yml`
+   - Delete `database.yml` and restart the server to let the plugin regenerate the latest version
+   - Manually merge your custom config values back into the new file
+6. **`greeting.yml` greeting prompts optimized** (prompt rules comprehensively strengthened, injected content perspective corrected, health alerts structured). To get the full optimization effect:
+   - Back up your custom config values in `greeting.yml` (and `greeting_en.yml` if using English mode)
+   - Delete `greeting.yml` (and `greeting_en.yml`) and restart the server to let the plugin regenerate the latest version
+   - Manually merge your custom config values back into the new file
+
+#### New Permission Nodes
+- `kilacraft.admin.health` (server health management, default OP)
+- `kilacraft.admin.player` (player behavior analysis, default OP)
+- `kilacraft.admin.audit` (audit log query, default OP)
+- `kilacraft.admin.*` (all admin features, default OP)
+
+---
+
+## v2.0.2 - Group Server Data Isolation, Skill Permission Pre-Filter, Incremental Profile Analysis, Profile Historical Snapshots, Placeholder Arithmetic, JSON Auto-Repair
+
+### ✨ New Features
+- **Incremental Profile Analysis**: Profile analysis upgraded from "generate fresh each time" to "old profile + new conversations fusion update", long-term player traits are not overridden by short-term fluctuations
+  - Prompts support Chinese/English bilingual configuration (first analysis / incremental analysis configured separately), supports hot-reload
+- **Profile Historical Snapshots**: New `kca_profile_snapshot` table, automatically saves a profile snapshot after each analysis, supports tracing any version's profile content and analysis time range, permanently retained
+- **Group Server Data Isolation**: Supports BungeeCord/Velocity cross-server data sharing and isolation
+  - `database.yml` adds `group.server_id` config, requires deleting old config file to regenerate
+  - Conversation history, server events, skill audit logs isolated by `server_id`; player profiles & social relations are inherently cross-server shared (no `server_id` field, not configurable)
+  - Schema upgraded to v2, auto-creates `server_id` indexes (H2 / MySQL compatible)
+  - Supports group config hot-reload
+- **Skill Permission Pre-Filter**: Dynamically filters available skills by player permissions during intent recognition; unauthorized skills excluded from LLM candidates
+  - `Skill` interface adds `getRequiredPermission()`, all built-in Skills implement permission declaration
+  - `PluginPermissionEnum` adds 8 Skill-level permission enums
+- **Placeholder Arithmetic Expressions**: Multi-step tasks support `{step_x.field + 10}` style arithmetic
+- **LLM JSON Auto-Repair**: Auto-completes missing closing braces in AFK task callback JSON
+
+### 🐛 Bug Fixes
+- Fixed API_KEY unconfigured prompt pointing to wrong config file (`config.yml` → `llm.yml`)
+- Fixed `getBoolean()` silently returning default for `"shared"`/`"isolated"` string values (Critical)
+- Fixed `DatabaseManager.reload()` not updating `currentConfig` on hot-reload
+- Fixed enchanted golden apple event name exceeding length limit
+- Fixed SQL syntax incompatibility in expired conversation/event/audit log cleanup using derived table syntax
+- Fixed `ProfileManager` not rebuilding DAO on hot-reload, causing `table_prefix` changes to not take effect
+- Fixed `update()` overwriting profile analysis fields with cached stale values: `profile_data` / `profile_analyzed_at` now exclusively written by `updateProfileData()`, runtime state updates no longer overwrite AI analysis results
+- Fixed `/ai clear` not preventing DB history reload on next conversation: introduced one-time `cleared` marker to skip DB loading in `loadHistoryIfNeeded`
+- Fixed AI greeting writing to memory history causing `loadHistoryIfNeeded` to skip DB load: empty check now excludes assistant-only history
+- Fixed AI request errors being silently swallowed without console output
+- Unified AI call timeout settings, fixed profile analysis timeout inconsistency with other AI calls
+
+### 🔧 Improvements
+- Distributed scheduled task race safety: watermark markers + `SELECT FOR UPDATE` row locks for distributed mutual exclusion
+- `database.yml` group config section moved up + unified comment style
+- Removed `DataCleanupService.serverId` dead code
+- Improved key field length documentation comments
+- Removed unused parameter from social relation interaction type enum
+- ConditionPlan operator descriptions migrated to `I18nService.tr()` system
+- Profile injection extended to all player-facing LLM output paths (secondary analysis, stage notifications, broadcast) with unified `ProfileManager.injectProfileSummary()` API
+- Player profile dimensions expanded from 5 to 8 (added interests/boundaries/communication/spatial/facts), profile injection wording changed to "reference context" to avoid interfering with AI conversation judgment, incremental analysis auto-migrates legacy fields
+- Incremental profile analysis now filters out `version`/`analyzed_at` metadata fields when injecting old profile, preventing LLM misinterpretation
+- SPI integration guide, database config guide, and player profile & social relations system guide updated in both Chinese and English (corrected table field descriptions to match actual DDL, added incremental analysis workflow and snapshot mechanism)
+- Intent recognition prompt global optimization: strengthened skill semantic matching standard, clarified "data retrieved could help answer" ≠ "skill matches user intent", constrained question decomposition to user's explicitly stated information needs
+- BukkitStatsSkill prompt narrowed: limited to Minecraft vanilla statistics only, prohibited guessing or fabricating enum names
+- CommandSkill prompt optimization: clarified matching boundary between "executable action" and "information query", removed examples unsuitable for survival players
+- LLM secondary analysis prompt enhanced with boundary constraints, reducing hallucination and unreasonable inference
+- Third-party Skill registration adds compatibility pre-check mechanism, registration failure does not affect main process
+
+### ⚠️ Compatibility
+
+#### Upgrading from v2.0.1
+1. Stop server, replace JAR, start — defaults to standalone mode, no config changes needed
+2. Database Schema auto-upgrades to v2 (adds `profile_snapshot` table + 3 `server_id` indexes), no manual migration needed
+3. All new config entries have code-level default values — **the plugin works correctly even without deleting any config files**
+4. **Recommended** (to get the full v2.0.2 prompt optimization effects): delete the following config files and restart the server to let the plugin regenerate the latest versions:
+   - `intent_prompts.yml` / `intent_prompts_en.yml` (intent recognition prompts strengthened with semantic matching standards)
+   - `skills/bukkit/BukkitStatsSkill.yml` / `BukkitStatsSkill_en.yml` (narrowed stats query matching scope)
+   - `skills/command/CommandSkill.yml` / `CommandSkill_en.yml` (optimized command matching boundary)
+   - `llm.yml` (strengthened prohibition on exposing statistics, old version has similar rules but weaker wording, optional)
+   - `database.yml` (new group server config section + incremental profile prompts + profile dimensions upgraded to 8 + profile timeout adjustment, can manually add or delete to regenerate)
+5. For group server mode, add `group.server_id` config to `database.yml` (leave empty for single-server)
+6. v2.0.2 adds `profile.incremental_system_prompt` / `incremental_system_prompt_en` config entries (incremental analysis prompt when existing profile is present), leave empty to use built-in defaults
+
+#### Upgrading from v2.0.0
+1. Follow the "Upgrading from v2.0.1" steps above first
+2. v2.0.1 added configurable profile analysis prompts (`profile.analysis_system_prompt` etc. in `database.yml`), delete `database.yml` to regenerate if you want to customize prompts
+3. If using English mode (`language: en`), a `greeting_en.yml` English greeting config file will be auto-generated on first startup
+
+#### Upgrading from versions before v2.0.0
+1. **You must read the v2.0.0 compatibility section first** — that version introduced database persistence, config architecture refactoring, and other major changes
+2. Upgrade steps:
+   - **Stop server and backup** the entire `plugins/Kilacraft-AI/` directory
+   - Replace `Kilacraft-AI.jar` with the new version
+   - On **first startup**, the plugin will auto-create new config files and database tables (Schema auto-upgrades to v2); old config files will not be deleted
+   - Follow log prompts to manually migrate custom settings from the old `config.yml` to new config files (`llm:` → `llm.yml`, `agent:` → `llm.yml`, `output:` → `output.yml`, `knowledge:` → `knowledge.yml`)
+   - If using MySQL, create the database in advance and configure `database.yml`
+   - **Strongly recommended** to delete `intent_prompts.yml` / `intent_prompts_en.yml` and Skill config files under `skills/` directory to let the plugin regenerate the latest versions
+3. Conversation history in versions <2.0.0 was stored in memory only — there is no historical data to migrate, data accumulation starts fresh after upgrade
+
+#### New Permission Nodes
+- `kilacraft.afk.task` / `kilacraft.bukkit_fx` / `kilacraft.bukkit_stats` / `kilacraft.bukkit_api` (default true)
+- `kilacraft.cmi` / `kilacraft.command.execute` / `kilacraft.market.action` (default OP)
+- `kilacraft.market.query` / `kilacraft.utility` (default true)
+
+#### Version Recommendation
+> Versions prior to v2.0.2 (including all v1.x releases) are no longer available for direct download. All users are recommended to upgrade to v2.0.2 for better system stability, security, and lower token consumption.
+
+---
+
+## v2.0.1 - AI Greeting Enhancement, Rare Event Collection, Global Market Query Expansion, Prompt Governance & Comprehensive i18n Upgrade
+
+### ✨ New Features
+- **AI Returning Greeting Enhancement**
+  - Added Bukkit vanilla stats collection (32 items), covering Basic/Combat, Rare Bosses, Exploration/Distance, Life/Fun categories
+  - Greeting data dimensions expanded: online/offline friend status (with world name & logout time), last session duration, global event activity, friend login frequency
+  - Friend dynamics add PVP death perspective (PLAYER_PVP_DEATH); offline event descriptions enhanced (death grouping, per-achievement listing, money summary, repeat counting)
+  - Greeting prompt requirements refined from 8 to 12 rules, with clear integer milestone trigger conditions for player stats
+- **Server Event Collection Additions**: 4 new rare events (Ancient Debris, Tame Animal, Craft Enchanted Golden Apple, Build Wither) + PVP kill bidirectional recording
+- **Global Market Query New `query_seller_items` Action**: Query items by seller name using GMP dedicated API, added to security isolation whitelist
+
+- **Global Language Directive for AI**: Automatically injects language constraint directives into all LLM calls, preventing third-party SPI Skill multilingual data from interfering with AI output language consistency
+- **Configurable Profile Analysis Prompt**: Profile analysis system prompt migrated from hardcoded to `database.yml` config file, supports Chinese/English bilingual, supports hot-reload (instant via `/kilacraft reload`)
+
+### 🐛 Bug Fixes
+- **Fixed global market transaction amount recorded as -1.0**: `TransactionEvent.getPrice()` returns default value, switched to `TransactionResultEvent` for real transaction data
+- **Fixed player level-up info format reversal**: Events sorted by `created_at DESC`, original code reversed causing "leveled from 13 to 1"
+- **Fixed Bukkit stats damage unit display error**: Half-hearts → hearts (values divided by 2)
+- **Fixed Embedding initialization state anomaly**: Config was complete but `available` was not set to `true`, causing Embedding semantic retrieval to always downgrade to BM25
+- **Fixed Embedding hot-reload disable not working**: When hot-reload set `enabled` to `false`, `KnowledgeRetriever` did not receive the disable signal and continued using Embedding retrieval
+- **Fixed Chinese greeting.yml created during English mode startup**: Constructor unconditionally extracted Chinese config file, changed to language-aware delayed extraction
+- **Fixed phantom profile reconciliation of offline players after hot-reload**: `reconcileOnlineProfiles()` only checked memory cache without verifying actual online status, causing offline players' stale profiles to be incorrectly reconciled
+
+### 🔧 Improvements
+- **Global Market Skill Prompt Governance**: Transfer action adds formula prohibition; fixed ghost reference `bukkit_api.get_player_balance` → `market_query.query_balance`; hints add mandatory balance real-time query rule
+- **Global Intent Recognition Prompt Optimization**: `continuous_conversation` rule 4 adds balance absolute prohibition sub-rule
+- **Greeting Format Optimization**: Session duration/logout time auto-converted to readable format; death messages require Chinese translation; unit conversion rules (minutes→hours, blocks→meters, half-hearts→hearts)
+- **Greeting System Prompt Multilingual Support**: Greeting system default prompts migrated from hardcoded to dynamic retrieval, returning language-appropriate defaults; config loading changed to language-aware delayed extraction
+- **Offline Data Aggregation Architecture Upgrade**: `OfflineEventAggregator` expanded to multi-dimensional aggregation; `ServerEventDao` adds 3 new query methods; `PlayerProfileDao` adds batch offline friend query; `FriendStatus` expanded to record with world name and session duration
+- **Internationalization (i18n) Comprehensive Upgrade**: All hardcoded Chinese strings migrated to `I18nService.tr()` + `messages_en.yml` translation system, expanded coverage to: greeting prompt builder (265+ lines), 7 AFK task implementations, all 5 scheduled task execution logic, DatabaseManager, KilacraftAI, KnowledgeRetriever, ProfileAnalysisService, ProfileManager, TaskScheduler, SkillResult, CommandSkill, etc.; PluginLogger exception overload compatibility hardened; event count and time format concatenations consolidated into complete templates; standalone English config files (greeting_en.yml etc.) — removed redundant English comments from Chinese source files
+
+### ⚠️ Compatibility
+
+#### Upgrading from v2.0.0
+1. **Stop server** and replace `Kilacraft-AI.jar` with the new version
+2. **Start the server** — all new config entries have default values, the plugin uses built-in default prompts automatically
+3. To customize profile analysis prompts, back up the current `database.yml` and delete it, then restart the server to let the plugin regenerate a new config file with the full default template, then modify as needed
+4. If using English mode (`language: en`), a `greeting_en.yml` English greeting config file will be auto-generated on first startup
+5. No database schema changes (version remains v1), **no database migration needed**
+
+#### Upgrading from versions before v2.0.0
+1. **You must read the v2.0.0 changelog first** — that version introduced database persistence, config architecture refactoring, and other major changes
+2. v2.0.0 introduced a standalone config file system (`database.yml`, `llm.yml`, `greeting.yml`, etc.), some settings from the old `config.yml` have been migrated
+3. Upgrade steps:
+   - **Stop server and backup** the entire `plugins/Kilacraft-AI/` directory
+   - Replace `Kilacraft-AI.jar` with the new version
+   - On **first startup**, the plugin will auto-create new config files and database tables (Schema v1); old config files will not be deleted
+   - Follow log prompts to manually migrate custom settings from the old `config.yml` to new config files
+   - If using MySQL, create the database in advance and configure `database.yml`
+4. Conversation history in versions <2.0.0 was stored in memory only — there is no historical data to migrate, data accumulation starts fresh after upgrade
+
+---
+
+## v2.0.0 - Database Persistence & Conversation History, Player Profiles & Social Relations, AI Login Greeting, Config Architecture Refactor, 8 New AFK Task Types, Global Market Action Skill, Utility Skill, Embedding Semantic Retrieval, Smart AFK Callback
+
+### ✨ New Features
+- **8 Brand New AFK Task Types**: AFK tasks expanded from 12 to 20 types, covering more gameplay scenarios
+  - **Player Fish Watch**: Monitor your own fishing activity, automatically notify or trigger follow-up actions when you catch something
+    - Example: "Tell me when I catch a fish and check the market price"
+  - **Player Chat Watch**: Monitor your own chat messages, useful for codeword-triggered automation
+    - Example: "When I say 'start grinding', execute the mob farm toggle command for me"
+  - **Block Break Watch**: Monitor your own block breaking, trigger follow-up actions when mining specific ores
+    - Example: "Tell me how many diamonds are in my inventory when I mine one"
+  - **Entity Death Watch**: Monitor nearby entity deaths, useful for BOSS kill detection
+    - Example: "Tell me when the Wither dies"
+  - **Entity Spawn Watch**: Monitor nearby entity spawns, useful for mob farm efficiency monitoring
+    - Example: "Tell me when a zombie villager spawns in the mob farm"
+  - **Entity Explode Watch**: Monitor nearby explosions, useful for griefing alerts
+    - Example: "Tell me the coordinates when there's an explosion"
+  - **Furnace Smelt Watch**: Monitor furnace smelting completion, notify when all items are done smelting
+    - Example: "Tell me when the furnace is done"
+  - **Block Grow Watch**: Monitor crop maturity, useful for automated farm management
+    - Example: "Tell me when the wheat is grown and check the market price"
+  - All new task types support both notification-only and callback modes
+- **Global Market Action Skill (MarketActionSkill)**: Brand new skill enabling AI to execute global market trading operations on behalf of players
+  - Independent from the existing MarketQuerySkill (read-only queries), providing write-capable market operations
+  - Auto-registers only when GlobalMarketPlus plugin is present
+  - Supports 9 market operations:
+    - **Search Item** (search_item): Search and open purchase GUI
+    - **Sell Item** (sell_item): List held item for sale, with guided price confirmation
+    - **Pickup Mail** (pickup_mail): Pick up all or specific mail items
+    - **Buy Item** (buy_item): Place a buy order at a specified unit price
+    - **Cancel Listing** (cancel_listing): Show active listings and delist selected items
+    - **Transfer Money** (transfer_money): Transfer money to other players, large amounts require confirmation
+    - **Auction Item** (auction_item): Auction held item with starting bid
+    - **Sell Inventory** (sell_inventory): Bulk list all items of the same type from inventory
+    - **Buy Inventory** (buy_inventory): Place bulk buy order at a specified unit price
+  - All write operations executed via Bukkit commands, with GlobalMarketPlus plugin ensuring atomicity
+- **UtilitySkill (Utility Skill)**: New utility skill providing three basic actions for flexible orchestration in multi-step tasks
+  - **delay_wait**: Non-blocking delay of 1-60 seconds, uses a dedicated scheduler without occupying the I/O thread pool
+    - Example: "Wait 10 seconds, then check the market price for me"
+  - **notify_player**: Proactively notifies the player with LLM-generated summary of stage results via independent LLM call, with timeout protection and respect for server's stream output config
+    - Example: "Check my balance and inventory first, then summarize the results to me, and then list the diamonds"
+  - **broadcast_message**: OP admin-only feature, broadcasts AI-beautified messages server-wide (CHAT carrier), supports both single-intent and multi-step task orchestration
+    - Example: "Help me write an announcement: Double XP weekend this week"
+    - Multi-step orchestration: "Check online player list first, then broadcast an event notification for me"
+- **Knowledge Base Embedding Semantic Retrieval**: Uses Embedding API to obtain text vectors, replacing BM25 algorithm with cosine similarity for semantic retrieval
+  - Supports different Embedding providers (e.g. ZhipuAI, SiliconFlow, OpenAI), can differ from LLM provider
+  - Vector cache persistence, avoids recomputing on every startup
+  - Configurable minimum similarity threshold, vector dimensions, API timeout, etc.
+  - Automatically degrades to original BM25 algorithm when unconfigured
+- **Database Persistence Layer**: Supports both H2 embedded database (zero-config, works out of the box) and MySQL external database (multi-server data sharing)
+  - HikariCP connection pool, supports `/kilacraft reload` hot-reload database type switching (auto-rollback on failure)
+  - `database.yml` standalone config file (type/connection params/table prefix/data retention days)
+  - Schema auto-migration, supports both H2 and MySQL dialects
+- **Conversation History Persistence Service**: Player conversations automatically saved to database, persistent across restarts
+  - Write-Behind async flushing: in-memory message queue → batch write every 30 seconds, threshold (≥20 messages) triggers immediate flush
+  - Lazy Loading history: automatically loads conversation history from DB to memory on first message, seamless context continuation
+  - Flush on player quit, ensures no data loss; expired data periodically cleaned (configurable retention days)
+- **Player Profile System**: AI remembers each player's behavioral preferences and playstyle, providing more personalized service
+  - Login stats (first login, total playtime, login count), behavioral preferences, playstyle, LLM analysis results all persisted
+  - In-memory cache + DB async read/write + version-stamped anti-race, sub-second response
+  - Auto-triggers LLM profile analysis on login/logout (triple gate: time interval + message count + sliding window)
+  - Five profile dimensions: Playstyle, Personality, Preferences, Communication Style, Notes
+  - Profile summary can be dynamically injected into AI system prompts, making AI understand players better
+  - Example: "AI will remember a PvP-loving player and adjust its response style accordingly"
+- **Social Relation Graph**: AI automatically tracks relationship strength between players, forming a social network
+  - Three interaction sources auto-weighted: Private Chat (+0.01), TPA Teleport (+0.02), Skill Interaction (+0.005)
+  - Daily relationship decay (5%) + weak relation auto-cleanup, keeping data fresh
+  - Smart Skill log extraction: periodically scans whitelisted Skill player interactions, auto-enhances social relations
+  - Watermark-based distributed safety mechanism (DB row lock `SELECT FOR UPDATE`), safe across multiple sub-servers
+  - Example: AI greeting at login can mention "Your friend Steve is also online"
+- **Server Event Collection System**: Automatically records milestone events on the server, reviewable after going offline
+  - Player death, advancement completion, level-up automatically recorded to `kca_server_event` table
+  - GlobalMarketPlus trade events (listing, sold, payment received) auto-recorded (seller's perspective)
+  - Private chat and TPA commands auto-enhance social relations without extra config
+  - Offline event aggregator: players can review server happenings during their absence on login
+- **AI Login Greeting System**: AI automatically sends personalized greetings when players log in
+  - First login: welcomes new players, introduces AI assistant capabilities and server info
+  - Returning login: three-category data aggregation architecture
+    - **Category 1**: Player's own offline events (market trades, achievements, level-ups, etc.)
+    - **Category 2**: Friend dynamics during offline (JOIN player_profile for names, shows friends' milestone events)
+    - **Category 3**: Summary stats (playtime/login count/days since join — only mentioned at significant milestones; last session highlights)
+    - Example: "Welcome back! You've been offline for 3 days. Steve completed 2 achievements, and your diamonds sold out"
+  - Cooldown mechanism (configurable), avoids spamming
+  - `greeting.yml` standalone config file (toggle/prompt templates/cooldown/three-category event counts/server info)
+  - New `OutputScenario.GREETING` scenario, output carrier independently configurable
+- **Unified Task Scheduler**: All periodic background tasks centrally managed
+  - `ManagedTask` interface + `TaskScheduler` unified manager, 5 managed tasks
+  - CAS mutual exclusion + structured logging + runtime statistics
+  - `/kilacraft tasks` command to view task status (requires `kilacraft.tasks` permission, default OP)
+- **Skill Execution Audit Log**: All skill executions automatically recorded for retrospective analysis
+  - Records: player UUID, skill name, action, parameters, execution result, elapsed time, trigger source
+  - Async writes to `kca_skill_log` table, no impact on skill execution performance
+  - Social relation extractor consumes this log table, auto-discovers player Skill interactions
+
+### 🔧 Improvements
+- **Built-in Enum Registry Replaces Knowledge Base Files**: Sound, particle, and statistic game enum data migrated from knowledge base Markdown files to a dedicated enum registry, providing more accurate retrieval, freeing knowledge base space, and faster loading
+- **Custom I/O Thread Pool**: Replaces JDK's default ForkJoinPool.commonPool() with an adaptive bounded thread pool
+  - Core threads = CPU cores, max threads = min(CPU×4, 128), queue capacity aligned with max threads
+  - Safe rejection policy: discards tasks and logs warnings when full, never blocks the Bukkit main thread
+  - CPU-aware auto-scaling: reasonable configuration from 2-core VPS to 64-core servers
+  - Detailed initialization/shutdown logs (core/max/queue/server mode)
+- **HTTP Connection Pool Optimization**: OkHttp ConnectionPool size aligned with IO_POOL max threads, preventing threads from blocking while waiting for connections
+- **Smart AFK Task Callback Mechanism**: When callback tasks trigger, LLM can see the event trigger reason in the execution results area, producing more accurate responses
+- **AFK Task First-Person Perspective**: When monitoring themselves, AI responds in first person ("You said: OK"), no longer describing from a bystander's perspective
+- **Unified AFK Task Callback Event Description**: All 20 AFK task types use consistent event description format for both callback and notification paths
+- **Intent Recognition Temporal Semantics**: LLM can correctly understand temporal expressions like "check the price after the wheat is grown" and "tell me when he comes online", placing follow-up actions in callback instead of parallel steps
+- **AI Response Quality Optimization**:
+  - No longer addresses players by ID in responses, more natural conversations
+  - When skill execution fails, AI explains the failure naturally instead of triggering absolute prohibition
+  - AI no longer exposes internal technical details (step IDs, raw enum values, statistics counts, etc.), all converted to player-friendly natural language
+- **config.yml Comment Reading Experience**: All bilingual comments unified to "Chinese first, English second" continuous layout, more coherent reading regardless of language
+- **Config Architecture Refactor**: 4 new independent config Managers replace the 847-line `config.yml`
+  - `LLMConfigManager` → `llm.yml` (temperature/tokens/system prompt/Agent capabilities)
+  - `OutputConfigManager` → `output.yml` (output pipeline/stream/sound effects/5 carrier scenario configs)
+  - `KnowledgeConfigManager` → `knowledge.yml` (segmentation/BM25/Embedding/custom dictionary)
+  - `GreetingConfigManager` → `greeting.yml` (AI greeting system config)
+  - `ConfigManager` refactored to proxy pattern, consumers are unaware of the underlying split
+- **Conversation Source Tagging**: All conversation records carry source identification
+  - Supports 6 sources: Chat Listener, `/ai` Command, Plugin (console), Console, Login Greeting, AFK Callback
+  - Auto-tags source when persisting AI responses, facilitating data analysis and troubleshooting
+- **Hot-Reload Database Config**: `/kilacraft reload` supports hot-reloading database config (including H2/MySQL type switching), auto-rollback on failure
+- **Shutdown Sequence Refactor**: Optimized plugin unloading flow to ensure zero data loss
+  - New order: cancel scheduled tasks → flush remaining messages → write all player profiles → wait for IO pool completion → close database pool
+- **Thread Safety Enhancement**: `ConversationManager.chatMode` upgraded from `HashMap` to `ConcurrentHashMap`
+- **Stream Output Fix**: Fixed stream output carrier being hardcoded to `NORMAL_CHAT` for special scenarios, ensuring correct stream output for greetings etc.
+- **SkillSecurityFilter Enhancement**: Added `getOnlinePlayerNames()` / `getOnlineUuidToName()` public APIs for social relation modules to safely access online player info from async threads
+- **pom.xml New Dependencies**: HikariCP 5.1.0 (connection pool), H2 2.2.224 (embedded database), MySQL Connector/J 8.4.0 (provided), all relocated via Maven Shade to avoid conflicts
+
+### ⚠️ Compatibility — Config Migration Guide
+
+> **IMPORTANT: Fully backup your `plugins/Kilacraft-AI/` directory before upgrading!**
+
+This version splits the 847-line `config.yml` into 6 independent files by config domain for better maintainability. On first startup, the plugin will automatically generate the following new files (with built-in defaults):
+- `database.yml` (Database config, default H2 embedded, also supports MySQL external database)
+- `llm.yml` (LLM API config + Agent capability config)
+- `output.yml` (Output pipeline config, including sound effects)
+- `knowledge.yml` (Knowledge base retrieval/segmentation/BM25/Embedding/custom dictionary)
+- `greeting.yml` (AI greeting system config, disabled by default)
+
+**Migration steps:**
+1. Backup the entire `plugins/Kilacraft-AI/` directory
+2. Start the server to let the plugin generate new config files
+3. Refer to the table below and copy your custom config values from the old `config.yml` to the corresponding new files
+4. Run `/kilacraft reload` to apply the migrated config
+5. After migration, the `llm:`, `agent:`, `output:`, `knowledge:` sections in the old `config.yml` can be deleted (keeping them has no effect, the plugin no longer reads them)
+
+**Config Migration Mapping Table:**
+
+| Old Location (config.yml) | New File | New Location (key path unchanged) |
+|---|---|---|
+| `llm:` entire section | `llm.yml` | `llm:` |
+| `agent:` entire section | `llm.yml` | `agent:` |
+| `output:` entire section | `output.yml` | `output:` |
+| `knowledge:` entire section | `knowledge.yml` | `knowledge:` |
+| (New, no old config) | `database.yml` | `database:` |
+| (New, no old config) | `greeting.yml` | `greeting:` |
+
+**Remaining in config.yml (unchanged):**
+- `settings:` (language, debug mode)
+- `messages:` (AI message prefixes)
+- `command_skill:` (command Skill security control)
+- `afk_task:` (AFK tasks)
+- `security:` (security config)
+
+**New Database Tables (auto-created on first startup):**
+- `kca_conversation`: Conversation history persistence
+- `kca_player_profile`: Player profile data
+- `kca_server_event`: Server event records
+- `kca_social_relation`: Social relation strength
+- `kca_skill_log`: Skill execution audit log
+- `kca_watermark`: Watermark (distributed mutual exclusion)
+
+**New Permission Node:**
+- `kilacraft.tasks`: View scheduled task running status (default OP)
+
+**New Dependencies (bundled in JAR):**
+- HikariCP 5.1.0 (database connection pool)
+- H2 2.2.224 (embedded database)
+
+**Fully backward compatible**: Defaults to H2 embedded database (zero config), while also supporting MySQL external database. Existing functionality requires no changes.
 
 ---
 
@@ -24,7 +418,7 @@
 
 ### 📚 Documentation Updates
 - **README / README.zh.md**: Version updated to 1.5.0, Bukkit API count 58 → 72
-- **Changelog / 更新日志**: Chinese and English synchronized with new v1.5.0 version record
+- **Changelog**: Chinese and English versions synchronized with new v1.5.0 record
 - **All technical documents**: Version uniformly updated to 1.5.0, last update date synchronized to 2026-04-23
 - **Skill Registry page**: Real-time update of Skill usage statistics and security review status (51 updates)
 
