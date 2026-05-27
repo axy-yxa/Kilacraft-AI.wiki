@@ -1,1201 +1,477 @@
-# Kilacraft-AI - Server Owner Guide
+# Kilacraft-AI
 
-> **Last Updated**: 2026-04-23  
-> **Description**: This document provides complete configuration and usage instructions for server administrators
+> The first plugin that gives every server an AI agent that understands you better the more you use it — powered by LLM intent recognition and skill execution framework
 
----
+[![GitHub Tag](https://img.shields.io/github/v/tag/axy-yxa/Kilacraft-AI?label=Release&color=blue)](https://github.com/axy-yxa/Kilacraft-AI/tags)
+[![MC](https://img.shields.io/badge/MC-1.16.5--1.21+-green.svg)](https://github.com/axy-yxa/Kilacraft-AI)
+[![Java](https://img.shields.io/badge/Java-17+-orange.svg)](https://adoptium.net/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/axy-yxa/Kilacraft-AI/blob/main/LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2.svg)](https://discord.gg/nNmhcZHDxr)
 
-## 💎 Core Advantages
+***
 
-- 🚀 **Modern Agent Architecture (Plan-and-Execute + Function Calling)**
-  - **Harness Engineering** design pattern
-  - **Plan Phase**: LLM intelligently plans tasks (single intent or multi-step)
-  - **Execute Phase**: Topological sorting + recursive serial execution
-  - **Function Calling**: Dynamic Skill registration and invocation mechanism
-  - **Error Tolerance**: Step failures don't interrupt entire flow, intelligent degradation
-  - **RAG-Enhanced Architecture**: HanLP TF-IDF + BM25 algorithm
-- **🚀 Zero Middleware Dependencies**: Only one JAR file, no database, Redis or other extra services needed
-- **💾 Extremely Low Memory Usage**: Small servers only need 8-12 MB, large servers about 30-50 MB (traditional solutions need 2-5 GB)
-- **⚡ Out of the Box**: Complete configuration in 5 minutes, ready to use immediately
-- **🔧 Highly Customizable**: Personality system, knowledge base, language configuration all customizable
-- **🌐 Ecosystem Friendly**: Open SPI interface, third-party plugins can seamlessly integrate
+## Version Compatibility
 
----
+**Minimum Requirements: Minecraft 1.16.5 + Java 17**
 
-## 🌐 Project Links & Contact
+| Minecraft Version | Java Requirement | Supported Servers |
+| :---: | :---: | :---: |
+| **1.16.5** | Java 17+ | Paper / Purpur / Leaf / Folia |
+| **1.17 - 1.19** | Java 17+ | All |
+| **1.20 - 1.21+** | Java 21+ | All |
 
-- **GitHub**: https://github.com/axy-yxa/Kilacraft-AI
-- **Gitee**: https://gitee.com/zm_mmm/kilacraft-ai
-- **Official Chinese Wiki**: [Click Here](https://gitee.com/zm_mmm/kilacraft-ai/wikis/%E6%96%87%E6%A1%A3%E7%B4%A2%E5%BC%95)
-- **Official English Wiki**: [Click Here](https://github.com/axy-yxa/Kilacraft-AI/wiki)
-- **Discord**: https://discord.gg/nNmhcZHDxr
-- **QQ Group**: 1094391147
-- **Email**: 1456133139@qq.com
+> One JAR compatible with all versions. Developed on Spigot 1.16.5 API, fully supports Folia regional thread scheduling.
 
-> 💡 **Welcome to Star ⭐, Fork 🔀 and submit Issues/Pull Requests!**
+### Optional Dependencies
 
----
+| Plugin | Version | Features |
+| :---: | :---: | :---: |
+| **CMI** | 9.8.6.4+ | Teleport, homes, warps, enhanced player info, TPA |
+| **GlobalMarketPlus** | 1.3.8.0+ | Market queries, balance, prices, listings |
+| **MythicMobs** | 5.12.0+ | NPC placeholders (display AI responses) |
+| **Vault** | Latest | Multi-currency support |
+| **Spark** | Latest | Server performance sampling & analysis (Paper 1.21+ etc. have it built-in) |
 
-## 📦 Dependency Requirements & Compatibility
+> Features auto-disable when plugins are missing. Core chat remains unaffected.
 
-### ✅ Version Compatibility
+***
 
-**Minimum Compatible Version: Minecraft 1.16.5 + Java 17**
+## Quick Start
 
-Kilacraft-AI is developed based on Spigot 1.16.5 API. One JAR package compatible with all subsequent versions.
+### 1. Install
 
-| Minecraft Version | Java Required | Server Core Support | Description |
-|------------------|--------------|---------------------|-------------|
-| **1.16.x (1.16.1-1.16.4)** | - | ❌ Not Supported | Official cores don't support this range |
-| **1.16.5** | Java 17+ | ⚠️ Paper/Purpur/Leaf/Folia require `-DPaper.IgnoreJavaVersion=true` | CraftBukkit/Spigot don't support Java 17+ |
-| **1.17.x - 1.19.x** | Java 17+ | ✅ Fully Supported | Spigot/Paper/Purpur/Leaf/Folia/CraftBukkit |
-| **1.20.x - 1.21.x** | Java 21+ | ✅ Fully Supported | Server cores require Java 21 to start |
+Download the latest `Kilacraft-AI.jar`, place it in your server's `plugins/` directory, and start the server.
 
-### 🎁 Optional Dependencies
+### 2. Configure API
 
-When these plugins are not installed, corresponding features are automatically disabled, **core dialogue functionality remains unaffected**:
+Edit `plugins/Kilacraft-AI/llm.yml` with your LLM API credentials:
 
-| Plugin | Minimum Version | Features |
-|--------|----------------|----------|
-| **MythicMobs** | 5.12.0+ | NPC placeholders (let NPCs display AI replies) |
-| **GlobalMarketPlus** | 1.3.8.0+ | Economy system (balance, price, product queries) |
-| **Vault** | Latest | Multi-currency system support |
-
----
-
-## 🌟 Feature Showcase
-
-### 1️⃣ Intelligent Dialogue System
-
-#### Three Interaction Modes for All Scenarios
-
-**Command Mode** (Suitable for occasional inquiries)
-```
-Player: /kila How do I get diamonds?
-AI: [Kilacraft-AI] You can obtain diamonds through the following methods:
-    1. Mine at Y=-58 to Y=-53 layers
-    2. Explore caves and ravines
-    3. Trade with other players
-```
-
-**Continuous Chat Mode** (Suitable for in-depth conversations)
-```
-Player: /kilacraft chat
-→ Entered continuous chat mode!
-
-Player: I want to build a farm
-AI: Great idea! What crops would you like to grow? Wheat, carrots, or beetroots?
-
-Player: Wheat, what tools do I need?
-AI: To plant wheat you need:
-    1. Hoe (to turn dirt into farmland)
-    2. Water bucket (to irrigate nearby land)
-    3. Seeds (obtained by breaking grass)
-```
-
-**Keyword Trigger** (Suitable for public channels)
-```
-Player: @ai How do I do this?
-AI: [Kilacraft-AI] What specifically are you referring to? I can help you answer questions about game mechanics, crafting recipes, etc.
-```
-
-#### Stream Output (Real-time AI Generation Display)
-
-When stream output is enabled, AI replies are displayed **character by character in real-time**, rather than waiting for the complete response.
-
-**Effect Comparison:**
-
-**❌ Non-Stream Mode (Default)**
-```
-Player: How do I get diamonds?
-[Waiting 3-5 seconds...]
-AI: You can find diamonds at Y=-58 to Y=-53 by mining...
-```
-
-**✅ Stream Mode**
-```
-Player: How do I get diamonds?
-[Immediately shows] ✍️ AI is generating...
-[Real-time updates] You can find diamonds at Y=-58 to Y=-53 by mining...
-```
-
-**Configuration:**
 ```yaml
-output:
-  stream:
-    enabled: true                      # Enable stream output
+llm:
+  api_url: "https://api.deepseek.com/v1/chat/completions"
+  api_key: "your-api-key"
+  model: "deepseek-chat"
 ```
 
-**Channel Recommendations:**
-- ⭐⭐⭐⭐⭐ **SIDEBAR**: Right sidebar, doesn't block view, suitable for long text (best choice)
-- ⭐⭐⭐⭐ **BOSS_BAR**: Top bar display, suitable for medium-long text
-- ⭐⭐⭐ **ACTION_BAR**: Above hotbar, suitable for short text
-- ⭐⭐ **CHAT**: Not recommended, will cause spam
-- ⭐ **TITLE**: Not recommended, will flicker
+Supports all OpenAI-compatible providers (DeepSeek, Zhipu AI, Moonshot, OpenAI, Groq, SiliconFlow, Gemini, OpenRouter, etc.). Just change `api_url` and `model` to switch.
 
-#### AI Response Sound Effect
+### 3. Test
 
-When enabled, AI automatically plays a sound effect **when starting to respond**, synchronized with text output for enhanced immersive experience.
+```
+/kila hello
+```
 
-**Key Features:**
-- ✅ **Synchronized Sound**: Plays immediately when AI starts responding, synchronized with text output
-- ✅ **Only Trigger Player Hears**: Uses `player.playSound()`, doesn't affect other players
-- ✅ **Full Scenario Coverage**: Supports normal chat/skill results/task results/AFK callbacks
-- ✅ **Configurable Toggle**: Can be enabled/disabled anytime, supports custom sound/volume/pitch
+If you see an AI response, you're all set.
 
-**Configuration:**
+> Reload config with `/kilacraft reload`, knowledge base with `/kilacraft knowledge reload`, personalities with `/kilacraft personalities reload`.
+
+***
+
+## Core Features
+
+### AI Smart Chat
+
+**Three Interaction Modes:**
+
+```
+# Command mode
+/kila How do I get diamonds?
+
+# Continuous chat mode
+/kilacraft chat
+> I want to build a farm
+> AI: Great idea! What crop do you want to plant?
+
+# Keyword trigger (public chat)
+@ai How do I craft this?
+```
+
+Command aliases: `/kilacraft`, `/kila`, `/ai`, `/zm`
+
+**Streaming Output & Carriers:**
+
+AI responses display character by character in real-time, eliminating wait. Supports 5 output carriers, configurable per scenario:
+
+| Carrier | Effect | Best For |
+| :---: | :---: | :---: |
+| **SIDEBAR** | Right sidebar, no FOV obstruction | Long responses (recommended) |
+| **BOSS\_BAR** | Top bar | Medium-length text |
+| **ACTION\_BAR** | Above hotbar | Short notifications |
+| **CHAT** | Chat box | Default |
+| **TITLE** | Screen center | Short highlights |
+
+**AI Response Sound:**
+
+Plays a sound when AI starts responding, only the triggering player hears it. Configured in `output.yml`:
+
 ```yaml
 output:
   sound:
-    enabled: true                      # Enable AI response sound effect (default ON)
-    sound_name: "ENTITY_PLAYER_LEVELUP" # Sound enum name
-    volume: 0.5                        # Volume (0.0-1.0)
-    pitch: 1.2                         # Pitch (0.5-2.0)
+    enabled: true
+    sound_name: "ENTITY_PLAYER_LEVELUP"
+    volume: 0.5
+    pitch: 1.2
 ```
 
-**Recommended Sounds:**
-- `ENTITY_PLAYER_LEVELUP`: Level up sound (default)
-- `ENTITY_EXPERIENCE_ORB_PICKUP`: Experience orb pickup
-- `BLOCK_NOTE_BLOCK_PLING`: Note block pling
-- `UI_TOAST_CHALLENGE_COMPLETE`: Challenge complete
+### Knowledge Base Enhancement
 
----
+Let AI understand your server rules, gameplay, and FAQ. Just place Markdown or TXT files in `plugins/Kilacraft-AI/knowledge/`:
 
-### 2️⃣ Knowledge Base Enhancement (RAG Retrieval)
-
-Let AI understand your server rules, gameplay, FAQ!
-
-**How to Use:**
-1. Create `.md` or `.txt` files in `plugins/Kilacraft-AI/knowledge/`
-2. Write server-related knowledge (rules, tutorials, FAQ, etc.)
-3. Execute `/kilacraft knowledge reload` to reload
-
-**Example File (`server_rules.md`):**
-```
-# Server Rules
-
-## Basic Rules
-1. No cheating or using hacks
-2. Be friendly, no insulting others
-3. No destroying other players' builds
-
-## Economy System
-4. No using money duplication exploits
-5. Trading must follow market principles
-
-# Frequently Asked Questions
+```markdown
+# server_rules.md
 
 ## How to claim land?
-Use the /claim command to define your territory. Requires at least 10 gold coins.
-
-## How to earn money?
-You can earn money by mining, fishing, or selling items in player shops.
+Use the /claim command to define your territory. Costs at least 10 coins.
 ```
 
-**Intelligent Retrieval Effect:**
-```
-Player: How can I claim land?
-AI: [Kilacraft-AI] You can use the /claim command to define your territory. Requires at least 10 gold coins.
-    (Based on "Server Rules" document in knowledge base)
-```
+Run `/kilacraft knowledge reload` to load. AI automatically retrieves and cites relevant content when players ask questions. Supports custom dictionaries for server-specific terminology to improve search accuracy.
 
-**Technical Advantages:**
-- 📑 Markdown headings automatically segmented, precisely locate relevant content
-- 🔍 Comprehensive scoring algorithm: complete question matching + BM25 keyword scoring + position weighting + exact match bonus
-- 💾 Cache optimization: secondary retrieval speed improved by ~70%
-- 🇨🇳 Chinese word segmentation optimized: HanLP TF-IDF + intelligent stop word filtering
-- 📚 **Custom Dictionary Support**: Configure server-specific terminology (e.g., "claim land", "redstone", "villager trading") to significantly improve word segmentation accuracy and retrieval effectiveness
+***
 
-**Custom Dictionary Configuration (`config.yml`):**
+## Advanced Features
+
+### Player Profile & Social Relations
+
+**Player Profile:** AI automatically analyzes player conversation history and builds an eight-dimension behavioral profile for each player, dynamically injecting profile summaries as reference context in subsequent conversations. **AI gets smarter about your players over time.**
+
+| Dimension | Description | Example |
+| :---: | :---: | :---: |
+| Playstyle | Gameplay preferences | Combat-oriented, Explorer, Builder |
+| Personality | Behavioral patterns | Friendly, Humorous, Direct |
+| Interests | Liked areas and activities | Economy & trading, Redstone, Building |
+| Boundaries | Disliked content or behaviors | Don't use my name, Don't rush me |
+| Communication | Preferred AI response style | Brief & direct, No emojis |
+| Spatial Memory | Mentioned locations, base positions | Main base at desert (1200,64,-800) |
+| Known Facts | Explicitly stated facts by the player | Steve is a friend, Home near desert temple |
+| Special Observations | AI freeform observations | "This player has recently shown interest in enchanting" |
+
+Automatically triggers analysis on player login/logout (triple gate mechanism to prevent wasting API calls). Configured in `llm.yml`:
+
 ```yaml
-knowledge:
-  custom_dictionary:
-    enabled: true  # Enable custom dictionary
-    words:
-      - "claim"  # claim land
-      - "territory"  # territory
-      - "redstone"  # redstone
-      - "enchantment"  # enchantment
-      - "villager_trading"  # villager trading
-      - "mob_farm"  # mob farm
-      - "ender_dragon"  # Ender Dragon
-      # Add your server-specific terms...
-```
-
-> 💡 **Tip**: Adding server-specific game terms and gameplay names to the custom dictionary can significantly improve AI's understanding accuracy of player questions.
-
----
-
-#### 📚 Detailed Documentation
-
-For more technical details, please check [Knowledge Base Enhancement Guide](./Knowledge%20Base%20Guide).
-
----
-
-### 3️⃣ LLM Intelligent Intent Recognition + Multi-Step Task Orchestration
-
-#### 🧠 What is Intelligent Intent Recognition?
-
-Kilacraft-AI doesn't simply "answer questions", but **understands your true intent** and automatically calls corresponding functions!
-
-This is the **brain** of the entire Skill system. Whether calling economy systems, Bukkit API, or third-party plugin Skills, all go through this intelligent engine.
-
-```
-# Agent Workflow
-User Input → LLM Intent Recognition → Determine Task Type → Execute Skill/Task → Analyze Results → Generate Response
-```
-
-**Core Advantages:**
-- 🎯 **Natural Language Understanding**: Players don't need to remember commands, just speak naturally
-- 🤖 **Automatic Routing**: AI automatically determines which Skill to call
-- 🔗 **Multi-Step Orchestration**: Complex tasks automatically decomposed into multiple ordered steps
-- 💡 **Intelligent Summary**: LLM comprehensively analyzes all results, generates friendly responses
-
----
-
-#### 📊 Two Task Modes
-
-**Mode 1: Single-Intent Fast Path** (Simple queries execute directly)
-
-Suitable for simple information queries, zero additional overhead:
-
-```
-Player: How much are diamonds?
-    ↓
-AI Recognizes: Single intent → market_query.query_price
-    ↓
-Execute: Query price API
-    ↓
-Response: Diamond current price: $100.00
-```
-
-Other common single-intent scenarios: query items, check status, get time, etc.
-
----
-
-**Mode 2: Multi-Step Task Orchestration** (Complex tasks automatically decomposed)
-
-When user requests require multiple Skills to cooperate, AI automatically plans execution order:
-
-```
-Player: Check diamond price for me, if not over 100 then see if my balance is enough to buy 10
-    ↓
-AI Recognizes: Multi-step task
-├─ Step 1: market_query.query_price (Query diamond price)
-├─ Step 2: market_query.query_balance (Query player balance)
-└─ Step 3: LLM Comprehensive Analysis (Compare price and balance, give suggestions)
-    ↓
-Final Response:
-[Kilacraft-AI] 
-    Queried for you:
-    • Diamond price: $80.00 each
-    • Your balance: $12,580
-    
-    💡 Analysis: Buying 10 diamonds requires $800, your balance is sufficient, you can purchase!
-    Would you like me to place the order for you?
-```
-
----
-
-#### 📐 Unified Structured Format
-
-**AnalysisSummary Unified Format:**
-
-Whether single-intent or multi-step tasks, LLM secondary analysis uses a unified structured output format:
-
-```
-[User Input]
-Is there anyone on the global market selling the item in my hand? How much is it?
-
-[Execution Results]
-- step_1: [SUCCESS] Item: Diamond
-- step_2: [SUCCESS] Diamond is for sale, stock: 2
-
-[Statistics] Success: 2, Failed: 0, Skipped: 0
-```
-
-**Advantages:**
-- Unified format, easy for debugging and troubleshooting
-- Clearly displays execution status of each step
-- Statistics at a glance
-
----
-
-#### ⚙️ Flexible and Controllable Configuration
-
-```
 agent:
-  enabled: true                    # Master switch (highest priority)
-  enable_chat_listener: true       # Whether keyword trigger enables Agent
-  enable_command: true             # Whether /kilacraft command enables Agent
-  
-  # Historical conversation context configuration
-  intent_history_count: 5          # Use 5 rounds of history for intent recognition
-  analysis_history_count: 2        # Use 2 rounds of history for result analysis
-  
-  prompts:
-    system_prompt: "You are a professional Minecraft game assistant..."
-    analysis_prompt: "{results}\nPlease provide comprehensive analysis and suggestions based on the above conversation history, current input, and execution results."
+  profile:
+    enabled: true
+    min_interval_minutes: 30    # Minimum analysis interval
+    min_message_delta: 20       # Minimum new message count
 ```
 
-**Configuration Explanation:**
-- `intent_history_count`: Helps LLM understand referential expressions like "check that item again"
-- `analysis_history_count`: Lets LLM reference conversation context when analyzing results, making responses more natural
-- Can disable Agent capability at specific entry points by turning off `enable_chat_listener` or `enable_command`
+**Social Relations:** Automatically tracks interactions between players (private messages, TPA, skill interactions), building a social relationship graph. Relationship strength uses diminishing incremental algorithm — inactive relationships naturally decay over time.
 
----
+- Friends' milestone events (boss kills, raid completions, pet deaths, etc.) appear in each other's login greetings
+- AI can sense "who's friends with whom" and naturally mention friend dynamics in conversations
 
-#### 🛡️ Failure Fallback Mechanism
+### Login Greeting
 
-The system implements a comprehensive error guarantee mechanism, so even if some steps fail, the entire flow won't be interrupted:
+AI automatically sends personalized greetings when players log in. Based on player profiles, offline events, and friend dynamics, every greeting is unique.
 
-**Fault Tolerance for Multi-Step Tasks:**
-- ✅ **Dependency Check**: When a preceding step fails, automatically skip tasks dependent on that step, continue executing other steps
-- ✅ **Placeholder Resolution Failure**: Record failure reason, skip this step, continue executing subsequent steps
-- ✅ **Skill Execution Failure**: Record failure reason, don't interrupt flow, continue to next step
-- ✅ **Intelligent Result Synthesis**: LLM answers user questions to the best of its ability based on all successful step results
+**First Login:** Welcomes new players with an introduction to AI assistant features. Supports custom server info (configured via `server_info` in `greeting.yml`).
 
-**Global Failure Fallback:**
-- When intent recognition fails, automatically convert to normal AI dialogue
+**Returning Login (Three-Category Data Aggregation):**
 
-```
-Player: Help me check xxx (unrecognizable intent)
-    ↓
-Intent Recognition Failed
-    ↓
-Fallback to Normal AI Dialogue
-    ↓
-AI: Sorry, I don't quite understand what you mean. You can ask me:
-    • "How much are diamonds?"
-    • "How much health do I have?"
-    • "What products are on the market?"
-```
-
-**Technical Advantages:**
-- ✅ **Error Isolation**: Third-party Skill exceptions don't affect core processes
-- ✅ **Friendly Prompts**: Return meaningful error messages, not technical errors
-- ✅ **Detailed Logs**: Console records complete error information for troubleshooting
-- ✅ **Flow Resilience**: Step failures don't interrupt the entire flow, maximizing task success rate
-
----
-
-#### 📚 Detailed Documentation
-
-For more technical details, please check [Intent Recognition Prompt Configuration Guide](./Intent%20Recognition%20Prompt%20Configuration%20Guide).
-
----
-
-### 4️⃣ Plugin Command Mode + Personality System (Advanced Features)
-
-Plugin command mode is a dedicated interface designed by Kilacraft-AI for **third-party plugin integration**, allowing other plugins to call AI from console with specified personalities.
-
-**Core Design Philosophy:**
-> Plugin command mode is not a command for server owners to execute manually, but an **API interface for third-party plugins to call in code or configuration**.
-
-#### 📋 Basic Usage
+| Category | Data Source | Example |
+| :---: | :---: | :---: |
+| Own Events | Events that happened while player was offline | Items sold, payments received |
+| Friend Dynamics | Friends' milestones during offline period | Friend killed the Ender Dragon |
+| Session Highlights | Important events since last greeting | Pet killed, totem triggered, Warden defeated |
 
 ```
-/kilacraft plugins <personality_name> <message_content> <player_uuid> [callback_commands...]
+# First login
+Hey Hub, welcome to the server! I'm your AI assistant, just use /ai to reach me.
+I can help you check items, browse the market, run background tasks, and more.
+
+# Returning (offline 3 days)
+Welcome back! Your diamonds sold while you were away. Your friend Steve killed the Ender Dragon. Hub is also online now.
+
+# Quick reconnect (offline 10 seconds)
+Hey, back already?
 ```
 
-**Parameter Explanation:**
-- `<personality_name>`: Personality defined in `personalities.yml` (e.g., `Fox`, `StrictTeacher`)
-- `<message_content>`: Message to send to AI
-- `<player_uuid>`: Target player's UUID
-- `[callback_commands...]`: **Optional but strongly recommended**, commands automatically executed after AI completes (supports `{response}` placeholder)
+### Personality System & NPC Dialogue
 
-**Important Features:**
-- 🔒 **Console Only**: Players cannot use this command directly
-- 🌐 **Independent History Records**: Each `UUID_personality` combination is independent
-- ⏱️ **Dedicated Cooldown**: Uses `plugins_cooldown_seconds` configuration (default 3 seconds)
-- 💬 **Callback Command Support**: Automatically execute after AI completes, `{response}` replaced with actual reply
+Define different AI personality styles in `personalities.yml`, and with MythicMobs, NPCs can have independent personalities and dialogue capabilities:
 
----
+```yaml
+common_prompt: "You are an NPC on a Minecraft server, talking to player {player}."
 
-#### 💡 Typical Application Scenario
-
-**NPC Intelligent Dialogue** (most common use): Give MythicMobs NPCs different personalities for natural player interaction.
-
+Fox: |
+  You are a clever fox NPC who speaks playfully and cutely.
+  Likes to end sentences with "~", often uses emojis.
 ```
-# MythicMobs skill configuration example
+
+**NPC Dialogue Methods:**
+
+Method 1 (Callback Command, recommended):
+```yaml
 fox_npc_skill:
   Skills:
   - cmd{c="kilacraft plugins Fox What are the server rules <caster.uuid> myplugin handle_ai {response} <caster.name>"} @self
 ```
 
-**Workflow:**
-```
-Player right-clicks "Fox NPC"
-    ↓
-Plugin executes console command
-    ↓
-AI generates reply (async, about 2-5 seconds)
-    ↓
-Automatically executes callback: /myplugin handle_ai "Heehee~ Server rules are simple! ✨..." playerName
-    ↓
-Your plugin receives and displays:
-[NPC Fox] Heehee~ Server rules are simple! ✨
-```
-
----
-
-#### 📚 Detailed Documentation
-
-For more technical details, please check [Plugin Command Mode Detailed Guide](./Plugin%20Command%20Mode%20Detailed%20Guide).
-
----
-
-#### ⚠️ Quick Precautions
-
-1. **Strongly recommend using callback commands**: This is the only officially supported integration method
-2. **Callback handler should return immediately**: Put time-consuming operations in async thread to avoid blocking main thread
-3. **Personality must exist**: Used personality must be defined in `personalities.yml`
-4. **Player must exist**: Player corresponding to UUID must have records on server
-5. **Parameter parsing**: If your callback command parameters contain spaces, need proper parsing (see detailed guide)
-
-> 💡 **Tip**: If you're a third-party plugin developer, we recommend reading the [Plugin Command Mode Detailed Guide](./Plugin%20Command%20Mode%20Detailed%20Guide) first to understand complete integration flow and best practices.
-
-### 5️⃣ Economy System Integration (GlobalMarketPlus) (Extended Feature)
-
-Make your market plugin "talk"! Query market information through natural language.
-
-```
-Player: How much are diamonds?
-AI: [Kilacraft-AI] Diamond current price: $100.00 each
-
-Player: How much balance do I have left?
-AI: [Kilacraft-AI] Your balance: $12,580
-
-Player: What products are on the market?
-AI: [Kilacraft-AI] Current products for sale list:
-    • Diamond x15 - $100.00 each
-    • Iron Ingot x32 - $20.00 each
-    • ...
-```
-
-**Special Features:**
-- ✅ Natural language understanding: "buy 5 sticks" automatically recognizes item and quantity
-- ✅ Multi-item joint query: "diamond:2,stick:1" query multiple at once
-- ✅ Optimal price calculation: Smart combination from cheap to expensive
-- ✅ Insufficient stock notification: Display all sale details
-
-**Security Notes:**
-- 📖 **Read-Only Operations**: MarketQuerySkill only queries information, won't consume items or money
-- 🔒 **Permission Control**: Each action has independent permission nodes
-- 🛡️ **Error Isolation**: Execution errors don't affect other features
-
----
-
-### 6️⃣ Bukkit API Dynamic Invocation (58 Built-in APIs) (Extended Feature)
-
-No coding required, AI directly calls vanilla APIs to query player status, world info, server info!
-
-**Core Features:**
-- ✅ **Data-driven configuration**: Define APIs in YAML, supports hot reload
-- ✅ **Multi-step data passing**: API return values automatically extracted to dataMap, subsequent steps can reference via `{step_x.field}`
-  - Supports array index access: `{step_x.warps[0].warp_name}` can reference specific elements in lists
-- ✅ **Permission control**: Independent permission nodes for each API
-- ✅ **Error isolation**: API execution failures don't affect other features
-
-```
-Player: What am I holding?
-AI: [Kilacraft-AI] You are holding in main hand: Diamond Sword x1
-
-Player: How much health do I have left?
-AI: [Kilacraft-AI] Health: 18.5/20.0
-
-Player: What time is it now?
-AI: [Kilacraft-AI] World time: 06:00 (Morning)
-
-Player: How's the weather?
-AI: [Kilacraft-AI] Current weather: Clear
-
-Player: How many people are online on the server?
-AI: [Kilacraft-AI] Online players: 15/100
-```
-
-**Supported API Categories:**
-- 📦 **Player Inventory**: Main hand/offhand items, full armor set
-- ❤️ **Player Status**: Health, hunger, oxygen, experience, sleep, attack cooldown, on fire, frozen, pose, sneak/sprint, potion effects
-- 📍 **Player Info**: Location coordinates, game mode, fly status, ping, vehicle, death point, target block, locale, display name, respawn point
-- 🌍 **World Info**: Time, weather, world type, seed, spawn point, height limit, mob spawning rules, PVP settings, biome, temperature, humidity, sea level, entity statistics, raids, weather duration
-- 🖥️ **Server Info**: Online players, max players, version, MOTD, world list
-
-**Fine-Grained Permission Control:**
-```
-# Can control access permissions for each player/group through permission plugins (like LuckPerms)
-kilacraft.api.player.inventory  # Inventory query
-kilacraft.api.player.status     # Status query
-kilacraft.api.player.info       # Basic info query
-kilacraft.api.world.info        # World info query
-kilacraft.api.server.info       # Server info query
-```
-
-**Security Notes:**
-- 📖 **Read-Only Operations**: GenericBukkitAPISkill only calls getter methods, doesn't modify any data
-- 🔒 **Permission Control**: Each API has independent permission nodes
-- 🛡️ **Error Isolation**: Execution errors don't affect other features
-
----
-
-#### 📚 Detailed Documentation
-
-For more technical details, please check [Bukkit API Reference Manual](./Bukkit%20API%20Reference).
-
----
-
-### 6️⃣ Command Execution Skill (Extended Feature)
-Let AI execute server commands on behalf of players (such as `/back`, `/spawn`, `/home`), serving as a universal fallback solution for dedicated Skills.
-
-**Security Mechanisms:**
-- AI executes commands as the player (`Bukkit.dispatchCommand(player, command)`), fully inheriting the server's native security mechanisms
-- If a player doesn't have command permissions, AI execution will also be rejected by the server (no privilege escalation risk)
-- All server security mechanisms (permission checks, cooldowns, safe areas, etc.) work normally
-
----
-
-### 7️⃣ Sound & Particle Effects (Extended Feature)
-Let AI play sounds or show particle effects for players, enhancing interaction experience.
-
-**Core Features:**
-- ✅ **Security Isolation**: Effects only visible/audible to the triggering player, no impact on others
-- ✅ **Natural Language Trigger**: Just tell AI "play level up sound", "show heart particles"
-- ✅ **Multi-Scenario Application**:
-  - Task completion celebration: Play `ENTITY_PLAYER_LEVELUP` sound
-  - Warning prompts: Show `VILLAGER_ANGRY` particles
-  - Atmosphere creation: Play ambient sounds or natural particles
-- ✅ **Controllable Parameters**: Volume, pitch, particle count all configurable
-- ✅ **YML Configuration Driven**: Supported sound/particle lists defined via config files
-
-**Usage Examples:**
-```
-Player: Play a level up sound to celebrate
-→ AI plays ENTITY_PLAYER_LEVELUP sound (only this player hears)
-
-Player: Show some heart particles
-→ AI shows HEART particles at player location (only this player sees)
-```
-
-**Configuration File:**
-- Location: `plugins/Kilacraft-AI/skills/bukkit/BukkitFXSkill.yml`
-- Supports hot reload: Execute `/kilacraft reload` after modification
-
----
-
-**Capability Boundaries:**
-- Only supports execution-type commands (no need to read command output), for example: `/back`, `/spawn`, `/home` home name
-- Query-type commands (such as `/bal`, `/whois`) should be implemented through dedicated Skills to ensure AI can correctly handle returned data
-
-**Configuration:**
-1. Edit `config.yml`:
+Method 2 (MythicMobs Placeholder):
 ```yaml
-skills:
-  command_skill:
-    enabled: false  # Disabled by default, requires manual enablement
+fox_npc_skill:
+  Skills:
+  - cmd{c="kilacraft plugins Fox What are the server rules <caster.uuid>"} @self
+  - message{msg="<caster.ai.answer{type=Fox}>"} @trigger
 ```
 
-2. Configure permission nodes:
-- Assign `kilacraft.command.execute` permission to trusted players or groups
-- Only OP has this permission by default (security consideration)
+> Plugin commands are console-only. Each `UUID_personality` combination has independent history.
 
-**Usage Example:**
+### AFK Task System
+
+Create background monitoring tasks via natural language. Automatically notifies or executes actions when conditions are met.
+
 ```
-Player: Help me return to my death point
-AI: Executed command for you: /back
-(CMI/Essentials directly sends teleport result to player)
-```
+Player: Watch for Steve to come online
+AI: Got it! I'll notify you as soon as Steve logs in.
 
-> **💡 Design Philosophy**:
-- CommandSkill is a last resort: Prioritize using dedicated Skills (like CMI's teleport functionality)
-- Don't use this skill for query-type commands: It's more appropriate to integrate corresponding APIs via Skill SPI
-- Security first: If a player can't do something, AI can't do it either
-
-For more technical details, please check [Skill SPI Integration Guide](./Skill%20SPI%20Integration%20Guide).
----
-
-### 7️⃣ AFK Task System (11 Event Listeners) (Extended Feature)
-
-Let AI "keep an eye out" for you! Create background monitoring tasks through natural language, with automatic notification or action execution when conditions are met.
-
-**Core Features:**
-- ✅ **Natural Language Creation**: Just tell AI "help me watch for xxx to come online"
-- ✅ **Notification / Callback Dual Mode**: Simple reminder or automatic multi-step task execution
-- ✅ **11 Event Listeners**: Covering player online/offline, death, teleport, level change, world switch, weather, sleeping, respawn, item break
-- ✅ **Automatic Resource Management**: Tasks auto-cancel when player goes offline, auto-cleanup on completion
-
-#### Usage Examples
-
-**Notification Mode** (direct reminder when event triggers):
-```
-Player: Help me watch for Steve to come online
-AI: OK! Monitoring task created. You'll be notified as soon as Steve comes online.
-
-(After Steve comes online...)
-🔔 AFK Task Alert: Steve has come online!
+[30 minutes later...]
+🔔 Steve has joined the server!
 ```
 
-**Callback Mode** (automatically execute actions when event triggers):
 ```
 Player: Watch for Steve to come online, then check what he's holding
-AI: OK! Monitoring task created. When Steve comes online, his held item will be automatically checked.
+AI: Will do! I'll automatically check Steve's item when he logs in.
 
-(After Steve comes online...)
-🔔 AFK Task Alert:
-Steve is online! Detected him holding Diamond Sword x1 in main hand.
+[After Steve joins...]
+🔔 Steve is online! He's holding a Diamond Sword x1 in main hand.
 ```
 
-**Supported Monitoring Events:**
-- 👤 **Player Activity**: Online, offline, death, teleport, level change, world switch
-- 🌙 **Life Events**: Enter bed, leave bed, respawn, item break
-- 🌦️ **Environment**: Weather change
+**Supports 20 monitoring types (19 event listeners + custom polling):**
 
-**Manual Task Management:**
-```
-/kilacraft afk          # Query current AFK task
-/kilacraft afk cancel   # Cancel current AFK task
-```
+| Monitor Type | Description |
+| :---: | :---: |
+| Player Join/Quit | Monitor specific player online status |
+| Player Death/Respawn | Monitor death events and respawns |
+| Player Teleport/World Change | Monitor position changes |
+| Level Change | Monitor player level ups/downs |
+| Weather Change | Monitor world weather |
+| Sleep/Item Break | Enter/leave bed, item breakage |
+| Fishing | Notify or trigger actions on catch |
+| Chat | Trigger automation via keywords |
+| Block Break | Trigger actions when specific blocks mined |
+| Entity Death | Boss kill detection |
+| Entity Spawn | Mob farm efficiency monitoring |
+| Entity Explosion | Anti-grief warning |
+| Furnace Smelt | Notify when smelting completes |
+| Crop Growth | Notify when crops mature |
 
-> 💡 **Tip**: Each player can only have one AFK task at a time. Tasks can be created and managed through AI conversation or commands.
-
----
-
-#### 📚 Detailed Documentation
-
-For more technical details, please check [AFK Task System Guide](./AFK%20Task%20System%20Guide) and [Bukkit Event Listener Reference](./Bukkit%20Event%20Listener%20Reference).
-
----
-
-## ⚙️ Quick Start (5 Minutes to Get Started)
-
-### Step 1: Install Plugin
-
-1. Download `Kilacraft-AI-1.4.2.jar`
-2. Put into server `plugins/` directory
-3. Start server, wait for configuration files to generate
-
-### Step 2: Configure API Key
-
-Edit `plugins/Kilacraft-AI/config.yml`:
+**Custom Condition Polling** — Monitor any numeric condition returned by Skills:
 
 ```
-llm:
-  api_url: "https://api.deepseek.com/v1/chat/completions"
-  api_key: "your-api-key"  # ← Enter your API Key here
-  model: "deepseek-chat"
-  temperature: 0.7
-  max_tokens: 1000
+Player: Tell me when my health drops below 10
+Player: Remind me when my balance goes below 1000
+Player: Check diamond price when I reach level 30
 ```
 
-**Get API Key:**
-- DeepSeek: https://platform.deepseek.com/
-- Zhipu AI: https://open.bigmodel.cn/
-- Moonshot: https://platform.moonshot.cn/
+Management: `/kilacraft afk` to view, `/kilacraft afk cancel` to cancel. One task per player at a time.
 
-> 💡 **Tip**: Just modify `api_url` and `model` to switch between different vendors, no code changes needed!
+### Server Health Monitoring
 
-### Step 3: Reload Configuration
+Real-time server performance monitoring and AI-powered diagnostics based on Spark. A daemon thread runs 24/7 in the background with automatic anomaly detection and alerting.
 
-After modifying configuration, there are two ways to apply changes:
+**Automatic Monitoring:** The daemon thread polls TPS/MSPT/CPU metrics every 10 seconds. When thresholds are exceeded, it automatically launches Spark Profiler sampling, then calls the reasoning model to generate a diagnostic report upon completion.
 
-**Method 1: Use reload command (Recommended)**
-```
-/kilacraft reload  # Reload main configuration and language configuration
-```
+**Manual Profiling:** Use for proactive troubleshooting:
 
-**Method 2: Restart server**
-```
-/restart  # or fully restart server
+```bash
+/kilacraft profile start [30-120]    # Start profiling (seconds)
+/kilacraft profile status            # View status
+/kilacraft profile stop              # Abort and discard
 ```
 
-> 💡 **Tip**: If you only modified `config.yml` or `language.yml`, use `/kilacraft reload`, no server restart needed. If you modified knowledge base or personality configuration, need to use corresponding dedicated reload commands (see command list below).
+**Diagnostic Reports:** Includes server status overview, plugin timing and hot method trigger paths (self time), AI diagnostic conclusions and optimization recommendations. Reports are saved in `plugins/Kilacraft-AI/reports/` permanently.
 
-### Step 4: Test Dialogue
+**Alert Notifications:** Supports in-game notifications + Discord Webhook / DingTalk bot external push (automatic mode only). Use `/kilacraft notify test` to test notification channels.
 
-```
-/kila Hello
-```
+**Historical Queries:** Query historical alerts and reports via natural language:
+- "What alerts have there been in the past hour?"
+- "List recent diagnostic reports"
+- "I upgraded MythicMobs yesterday, check if performance has improved"
 
-If you see AI reply, congratulations! Configuration successful! 🎉
+> Full configuration guide in `admin.yml`. Requires Spark plugin + reasoning model API key. Paper 1.21+/Folia/Purpur/Leaf/Pufferfish have Spark built-in.
 
----
+### Player Behavior Analysis
 
-## 📊 Performance and Resource Usage
+Query your server's player ecosystem via natural language. Permission: `kilacraft.admin.player`.
 
-### Memory Usage Comparison
+- **Online Trends:** "What's the player online trend this week?" — Login/logout time distribution
+- **Activity Rankings:** "Show the most active players leaderboard" — Login count, playtime, last login
+- **New Player Influx:** "How many new players joined this week?" — Count and time distribution
+- **Profile Coverage:** "How many players have AI profile analysis?" — Analyzed/pending count
+- **Social Insights:** "Show player social network analysis" — Total relations, average strength, isolated players
 
-| Solution | Memory Usage | Middleware Dependencies | Suitable Server Scale |
-|----------|--------------|------------------------|----------------------|
-| **Kilacraft-AI** | **8-50 MB** (dynamic) | **None** | **All scales** |
-| LangChain + Vector DB | 2-5 GB | Redis, PostgreSQL, Elasticsearch | Large commercial servers |
-| Self-built RAG System | 1-3 GB | MySQL, Redis | Medium-large servers |
+### Audit Log Query
 
-> 💡 **Note**: Kilacraft-AI's memory usage dynamically changes based on knowledge base size and online player count. Small servers typically only need 8-12 MB, large servers about 30-50 MB. See detailed evaluation below.
+Query AI skill usage via natural language. Permission: `kilacraft.admin.audit`.
 
-### Conversation History Memory Evaluation
+- **Execution Records:** "Query what skills player Steve has used" — Skill name, parameters, results
+- **Usage Statistics:** "Show skill usage statistics leaderboard" — Usage count, success/failure, avg duration
+- **Error Tracking:** "Show failed skill execution records" — Failure records, error messages, time distribution
 
-```
-max_history: 10 (default)
-Each round of conversation ≈ 200 characters ≈ 0.2 KB
-Each message includes role + content fields, actually about 0.3-0.4 KB
-100 active players × 20 messages × 0.4 KB = 800 KB
-1000 active players × 20 messages × 0.4 KB = 8 MB
-```
+***
 
-**Conclusion**: Even with thousands online, conversation history uses less than 10 MB!
+## AI Skill System
 
-**Optimization Suggestions:**
-- ✅ Adjust `max_history` to control memory usage per player
-- ✅ Player exit history remains in memory (cleared on restart)
-- ✅ Use `/kilacraft clear` to manually clear history records
+AI interacts with the server through Skills, each corresponding to a category of operations. All Skills are read-only queries (except explicitly marked write operations), with fine-grained permission control.
 
-**Memory Usage Explanation:**
-- 📦 **Plugin Core**: Only occupies about 3 MB (JAR file size)
-- 💾 **Total Memory Usage ~50 MB**: Includes runtime cache
-  - **Knowledge Base Cache** (depends on knowledge base size)
-    * Raw content cache: Complete text of each file, small servers typically 2-5 files, about 2-5 KB/file
-    * Segment cache: Fragments split by Markdown headings or paragraphs, each segment max 500 characters
-    * Typical scale: 10-20 files × average 10 segments × 500 characters ≈ 100-200 KB
-    * Large knowledge base (50+ files): About 500 KB - 1 MB
-  - **Conversation Context Cache** (depends on active player count)
-    * Each player saves up to 10 rounds of conversation (20 messages)
-    * Each message averages 200 characters ≈ 0.2 KB
-    * 100 active players × 20 messages × 0.2 KB = 400 KB
-    * 1000 active players × 20 messages × 0.2 KB = 4 MB
-  - **HTTP Connection Pool** (fixed overhead)
-    * OkHttpClient connection pool configuration: 10 idle connections, 5 minute timeout
-    * Each connection about 50-100 KB (including buffers, Socket, etc.)
-    * 10 connections × 100 KB = About 1 MB
-  - **Other Runtime Objects**
-    * Configuration objects (ConfigManager, LanguageManager, etc.): About 100-200 KB
-    * Skill metadata cache (Bukkit API definitions, MarketQuerySkill, etc.): About 50-100 KB
-    * JVM object headers, class loading and other basic overhead: About 2-3 MB
-  - **Actual Test Data**:
-    * Small server (10 knowledge base files + 50 online players): About 8-12 MB
-    * Medium server (30 knowledge base files + 200 online players): About 15-25 MB
-    * Large server (100+ knowledge base files + 500+ online players): About 30-50 MB
+### Capabilities Overview
 
-### Performance Optimization Measures
+| Category | Capabilities | Dependency | Permission Node |
+| :---: | :--- | :---: | :---: |
+| **Bukkit API** | 72 built-in read-only interfaces: player inventory/status/info, world info, server info, environment awareness | None | `kilacraft.api.*` |
+| **Vanilla Stats** | 80+ vanilla cumulative stat queries, knowledge base BM25 retrieval, auto unit conversion | None | `kilacraft.bukkit_stats` |
+| **Global Market** | Search/list/collect/buy-order/delist/transfer/auction/bulk-sell/bulk-buy (9 operations) | GlobalMarketPlus | `kilacraft.market.*` |
+| **CMI Integration** | 5 queries (home/warp/player info/online/AFK) + 3 teleports | CMI | `kilacraft.cmi.*` |
+| **AFK Tasks** | 19 event listeners + custom polling, natural language creation, notification/callback dual mode | None | `kilacraft.afk` |
+| **Utility** | Timed delay, proactive notification, server-wide broadcast | None | — |
+| **Command Execution** | Execute commands as player, inherits permission system (disabled by default) | None | `kilacraft.command.execute` |
+| **Sound & Particles** | AI-triggered sounds/particles, only caller perceives, YAML-driven config | None | `kilacraft.bukkit_fx` |
+| **Server Admin** | Health monitoring, player analysis, audit logs (see Advanced Features above) | Spark (optional) | `kilacraft.admin.*` |
 
-- ✅ **HTTP Connection Pool**: Reuse connections, reduce handshake overhead
-- ✅ **Asynchronous Non-Blocking**: API requests don't block main thread
-- ✅ **Configuration Caching**: Reduce repeated configuration reading overhead
-- ✅ **Smart Retry**: Automatic retry on network fluctuations, improve stability
+> Wildcards `kilacraft.api.*` and `kilacraft.cmi.*` include all sub-permissions respectively.
 
----
+***
 
-## 🎮 Complete Command List
+## Data & Security
+
+### Data Persistence
+
+Supports both H2 embedded database (default, zero-config) and MySQL. Data persists across restarts. MySQL recommended for multi-server data sharing. Hot-switch with `/kilacraft reload`, auto-fallback on failure.
+
+| Data | Description |
+|------|------|
+| Conversation History | All player-AI conversations, batch flushed every 30 seconds |
+| Player Profiles | Eight-dimension behavioral analysis results |
+| Social Relations | Interaction strength and type between players |
+| Server Events | Milestone events like deaths, achievements, trades |
+| Skill Audit | All Skill execution logs |
+| Profile Snapshots | Profile historical versions |
+
+> Data retention days configurable in `database.yml`. Expired data is automatically cleaned up. Group server data isolation.
+
+### Security
+
+- **Player Data Isolation**: Built-in non-cooperative security filter scans all Skill parameter values — non-self, non-whitelisted player names are automatically replaced (sanitization)
+- **Third-Party Skill Protection**: Even if a third-party Skill attempts to operate on other players, the security filter automatically sanitizes inputs
+- **Skill Global Registry**: Usage statistics and security review status of all registered third-party Skills at [Skill Global Registry](https://axy-yxa.github.io/Kilacraft-AI/skill-registry.html). Reviewed Skills marked as Verified
+
+### Open SPI Interface
+
+Third-party plugin developers can expose their features to AI via the Skill SPI interface:
+
+- **API JAR** only 5 KB (compileOnly dependency)
+- Implement `SkillProvider` interface to register custom Skills
+- Built-in error isolation — third-party Skill exceptions don't affect core functionality
+
+See [Skill SPI Integration Guide](./Skill%20SPI%20Integration%20Guide.md).
+
+***
+
+## Commands & Permissions
+
+### Command List
 
 | Command | Permission | Description |
-|---------|------------|-------------|
-| `/kilacraft <message>` | None | Dialogue with AI |
-| `/kila <message>` | None | Shorthand command |
-| `/ai <message>` | None | Shorthand command |
-| `/zm <message>` | None | Shorthand command |
-| `/kilacraft chat` | None | Enter/exit continuous chat mode |
-| `/kilacraft clear` | `kilacraft.clear.self` | Clear your own conversation history |
+| :---: | :---: | :---: |
+| `/kilacraft <message>` | None | Chat with AI |
+| `/kila` `/ai` `/zm` | None | Aliases |
+| `/kilacraft chat` | None | Toggle continuous chat mode |
+| `/kilacraft clear` | `kilacraft.clear.self` | Clear own chat history |
 | `/kilacraft clear <player>` | `kilacraft.clear.other` | Clear specified player's history |
-| `/kilacraft reload` | `kilacraft.reload` | Reload main configuration and language configuration |
+| `/kilacraft reload` | `kilacraft.reload` | Reload config |
 | `/kilacraft knowledge reload` | `kilacraft.knowledge` | Reload knowledge base |
-| `/kilacraft personalities reload` | `kilacraft.personalities` | Reload personality configuration |
-| `/kilacraft plugins <personality> <content> <UUID> [callback]` | Console only | Third-party plugin call (supports callback commands) |
-| `/kilacraft afk` | `kilacraft.afk` (default: all players) | Query current AFK task |
-| `/kilacraft afk cancel` | `kilacraft.afk` (default: all players) | Cancel current AFK task |
+| `/kilacraft personalities reload` | `kilacraft.personalities` | Reload personality config |
+| `/kilacraft afk` | `kilacraft.afk` | View AFK tasks |
+| `/kilacraft afk cancel` | `kilacraft.afk` | Cancel AFK task |
+| `/kilacraft tasks` | `kilacraft.tasks` | View scheduled task status (default OP) |
+| `/kilacraft profile start [seconds]` | `kilacraft.admin.health` | Start manual profiling |
+| `/kilacraft profile status` | `kilacraft.admin.health` | View profiling status |
+| `/kilacraft profile stop` | `kilacraft.admin.health` | Abort profiling and discard |
+| `/kilacraft notify test` | `kilacraft.admin.health` | Test external notification channels |
+| `/kilacraft plugins ...` | Console only | Third-party plugin integration |
 
----
-
-## 🔧 Advanced Configuration Details
-
-### 1. Agent Capability Configuration
-
-```
-agent:
-  enabled: true                    # Master switch (highest priority)
-  enable_chat_listener: true       # Whether keyword trigger enables Agent
-  enable_command: true             # Whether /kilacraft command enables Agent
-  
-  # Historical conversation context configuration
-  intent_history_count: 5          # Use 5 rounds of history for intent recognition
-  analysis_history_count: 2        # Use 2 rounds of history for result analysis
-  
-  prompts:
-    system_prompt: "You are a professional Minecraft game assistant..."
-    analysis_prompt: "{results}\nPlease provide comprehensive analysis and suggestions based on the above conversation history, current input, and execution results."
-```
-
-**Use Cases:**
-- **Enable All Entry Points**: Suitable for servers needing complex task processing
-- **Command Mode Only**: Only want to provide intelligent features in `/kilacraft`
-- **All Disabled**: Only need basic AI dialogue functionality
-
-### 2. Knowledge Base Segmentation Configuration
-
-```
-knowledge:
-  enabled: true
-  max_relevant_chunks: 3           # Maximum 3 segments returned per retrieval
-  segment:
-    max_size: 500                  # Each segment max 500 characters
-    min_size: 25                   # Minimum 25 characters (ignore if smaller)
-    overlap: 30                    # Segment overlap 30 characters (maintain coherence)
-```
-
-**Best Practices:**
-- ✅ FAQ Q&A Style (Most Recommended): Each question one `##` heading
-- ✅ Rule List Style: Each rule one paragraph
-- ❌ Avoid large paragraphs: Entire paragraph exceeding 2000 characters
-
-### 3. Language Customization
-
-All system prompt texts can be customized in `language.yml`:
+### Skill Permissions
 
-```
-help:
-  messages:
-    - "§eUsage: /kilacraft <message>"
-    - "§eShorthand: /kila <message>"
-  
-features:
-  chat-mode-enter: "§aEntered continuous chat mode!"
-  
-commands:
-  reload-success: "§aConfiguration reloaded!"
-  cooldown-warning: "§cPlease wait {seconds} seconds before trying again!"
-```
-
-Supports color codes (`§`) and variable placeholders (`{player}`, `{seconds}`).
-
-### 4. Personality System Configuration
-
-Personality system allows you to customize AI's speaking style and behavioral characteristics, making AI better fit your server atmosphere.
-
-**Basic Usage:**
-```yaml
-# personalities.yml
-Fox: |
-  You are a clever fox NPC who speaks playfully and cutely.
-  Like to end sentences with "~", often use emojis.
-  Well-versed in server rules, answer player questions in interesting ways.
-```
+| Permission Node | Default | Description |
+| :---: | :---: | :---: |
+| `kilacraft.api.player.inventory` | true | Query player inventory |
+| `kilacraft.api.player.status` | true | Query player status |
+| `kilacraft.api.player.info` | true | Query player info |
+| `kilacraft.api.world.info` | true | Query world info |
+| `kilacraft.api.server.info` | true | Query server info |
+| `kilacraft.cmi.query` | true | CMI info queries |
+| `kilacraft.cmi.teleport` | true | CMI teleportation |
+| `kilacraft.bukkit_fx` | true | Sound & particle effects |
+| `kilacraft.bukkit_stats` | true | Vanilla stats queries |
+| `kilacraft.command.execute` | op | Command execution (OP only by default) |
+| `kilacraft.tasks` | op | View scheduled task status (OP by default) |
+| `kilacraft.admin.health` | op | Server health monitoring |
+| `kilacraft.admin.player` | op | Player behavior analysis |
+| `kilacraft.admin.audit` | op | Audit log query |
+| `kilacraft.admin.*` | op | All admin features |
 
-**Reload Personality Configuration:**
-```
-/kilacraft personalities reload
-```
+> Wildcards `kilacraft.api.*` and `kilacraft.cmi.*` include all sub-permissions respectively.
 
----
+***
 
-#### 📚 Detailed Documentation
+## FAQ
 
-For more technical details, please check [Personality System Configuration Guide](./Personality%20System%20Guide).
+**Q: Is the API expensive?**
 
----
+With DeepSeek as an example, a single conversation costs approximately ¥0.001-0.002. Setting cooldown time (default 5 seconds) effectively controls costs.
 
-## ⚠️ Security and Permission Management
+**Q: Which LLMs are supported?**
 
-### Skill Security Interceptor
+All OpenAI-compatible providers. Thinking/reasoning models (like deepseek-reasoner, o1) are not supported.
 
-Kilacraft-AI includes a **non-cooperative security filtering mechanism** (SkillSecurityFilter) that protects player data from being accessed or tampered with by malicious Skills.
+**Q: Will it lag the server?**
 
-#### Core Design: Value Scanning + Sanitization
+No. All API requests are async. Memory usage 8-50 MB, HTTP connection pool reuse, supports streaming to reduce latency.
 
-The security interceptor **automatically runs before every Skill execution** and cannot be skipped. It does not rely on Skill's "cooperative declaration", but directly scans all values (Values) in Skill parameters to detect if they contain other online players' names:
+**Q: How to update?**
 
-| Detection Scenario | Handling |
-|----------|----------|
-| Parameter value = current player's own name | ✅ Direct allow |
-| Parameter value = other online player name + in whitelist | ✅ Whitelist allow |
-| Parameter value = other online player name + not in whitelist | 🔄 Sanitize: auto-replace with current player name, Skill continues execution |
+Back up `plugins/Kilacraft-AI/` to preserve configs, replace the JAR, restart the server.
 
-**Why non-cooperative?** Malicious Skills may tamper with their parameter declarations to bypass checks. The non-cooperative approach directly scans actual transmitted data values — regardless of how the Skill declares, as long as the Value is an online player name, it will be detected.
+***
 
-#### Whitelist Mechanism
+## Community & Resources
 
-Some Skills need to operate on other players (such as CMI's TPA teleport requests, AFK monitoring tasks), and these Skills are allowed through the whitelist:
+<table>
+<tr>
+<td width="50%">
 
-```yaml
-# Configure in config.yml
-security:
-  player_isolation:
-    enabled: true                    # Master switch
-    allowed_actions:
-      - "cmi.send_tp_request"        # CMI teleport request (TPA)
-      - "AFKTask.create_task"        # AFK tasks (can monitor other players)
-      - "command.execute_command"    # Command execution (executes as player, permission boundary = player's own)
-```
+**Source Code**
 
-Whitelist supports two formats:
-- `"skill_name.action_name"`: Action-level whitelist (e.g., `cmi.send_tp_request`)
-- `"skill_name"`: Skill-level whitelist (allows all actions of that Skill)
+[![GitHub](https://img.shields.io/badge/GitHub-axy--yxa/Kilacraft--AI-181717?logo=github)](https://github.com/axy-yxa/Kilacraft-AI)
 
-Supports `/kilacraft reload` hot update, no server restart required.
+</td>
+<td width="50%">
 
-#### Built-in Skill Security
+**Community**
 
-All Skills built into Kilacraft-AI have undergone strict security review:
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord)](https://discord.gg/nNmhcZHDxr)
 
-| Skill Name | Function | Security |
-|-----------|------|--------|
-| **MarketQuerySkill** | Query market info (balance, prices, product lists, etc.) | ✅ Read-only, won't consume items or money |
-| **GenericBukkitAPISkill** | Query player status, world info, server info | ✅ Read-only, only calls getter methods |
-| **AFKTaskSkill** | Create background monitoring tasks (online, offline, death, etc.) | ✅ Allowed through whitelist, CUSTOM type has concurrency re-entry protection |
-| **CMISkill** | CMI plugin feature integration (teleport, homes, warps, etc.) | ✅ Allowed through whitelist, teleport operations use TPA request mode |
-| **CommandSkill** | Execute server commands as player | ✅ Allowed through whitelist, fully inherits server permission system (permissions player doesn't have, AI cannot bypass) |
-| **BukkitFXSkill** | Play sound effects/show particle effects | ✅ Only visible/audible to caller, doesn't affect other players |
+</td>
+</tr>
+<tr>
+<td>
 
-#### Third-Party Skill Risk Warning
+**Documentation**
 
-If you install Skills developed by third-party plugins, please note:
+[![English Wiki](https://img.shields.io/badge/English_Wiki-View_Docs-0B8FDC)](https://github.com/axy-yxa/Kilacraft-AI/wiki)
+[![Skill Registry](https://img.shields.io/badge/Skill_Registry-View-4CAF50)](https://axy-yxa.github.io/Kilacraft-AI/skill-registry.html)
 
-**Security Risk Sources:**
-- Third-party developers may implement **write operations** (such as transfers, teleports, giving items, etc.)
-- May have **logic vulnerabilities** leading to unexpected consequences
-- May **bypass permission checks** to execute sensitive operations
+</td>
+<td>
 
-**Protection Measures:**
-1. **Review Skill Source**: Only install plugins from trusted developers
-2. **Check Skill Description**: Carefully read Skill's function description and return values
-3. **Test Environment Verification**: First verify functionality is normal and safe on test server
-4. **Minimum Permissions**: Limit who can use which Skills through permission plugins
-5. **Monitor Logs**: Regularly check console logs, handle anomalies promptly
-6. **Security Interceptor Fallback**: Even if third-party Skill attempts to operate on other players, security filter will automatically sanitize (replace with current player name)
+**Contributing**
 
-**Advice for Developers:**
-If you're a plugin developer, please follow these principles when developing Skills:
-- ✅ Prioritize implementing **read-only query** functions
-- ⚠️ If implementing **write operations**, must clearly mark risks in documentation
-- 🔒 Perform **strict permission checks** in `execute()` method
-- 📝 Provide clear **usage instructions** and **precautions**
-- 🛡️ Implement proper **exception handling** to avoid crashes or data corruption
+[![Issues](https://img.shields.io/badge/Submit_Issue-GitHub-orange)](https://github.com/axy-yxa/Kilacraft-AI/issues)
+[![PR](https://img.shields.io/badge/Submit_PR-Welcome-brightgreen)](https://github.com/axy-yxa/Kilacraft-AI/pulls)
 
-See [SPI Integration Guide](./Skill%20SPI%20Integration%20Guide) Chapter 7 "Error Isolation and Exception Handling".
+</td>
+</tr>
+</table>
 
----
-
-#### 📚 Related Technical Documentation
-
-For in-depth understanding of internal mechanisms, please check [System Architecture Details](./System%20Architecture%20Details.md).
-
----
-
-## 🚀 Ecosystem Expansion: Invite Developers to Build AI Agent Ecosystem Together
-
-### 🌈 Vision
-
-We firmly believe: **Every Minecraft plugin should be able to converse with AI!**
-
-Kilacraft-AI through open **Skill SPI interface**, allows third-party plugin developers to easily expose their functionality to AI Agent, achieving:
-
-- 💬 **Natural Language Interaction**: Players don't need to remember complex commands, just describe needs in language
-- 🤖 **Intelligent Intent Recognition**: AI automatically understands player intent and calls corresponding functions
-- 🔗 **Multi-Step Task Orchestration**: Cross-plugin function combination, achieve complex workflows
-
-### 📚 Developer Resources
-
-- **SPI Integration Guide**: [Kilacraft-AI-Skill-SPI-Integration-Guide.md](Skill-SPI-Integration-Guide)
-- **API JAR**: `Kilacraft-Skill-API-1.4.2.jar` (only 5 KB, compileOnly dependency)
-- **Example Code**: Documentation includes complete Hello World and PlayerStats examples
-
-### 🎯 Plugin Types Suitable for Integration
-
-| Plugin Type | Example Skill | User Scenario |
-|------------|---------------|---------------|
-| **Economy System** | Balance query, transfer, shop purchase | "Help me transfer 100 to Steve" |
-| **Land System** | Query land, create land, add members | "How big is my land?" |
-| **Leaderboards** | Wealth ranking, online time ranking | "Who is the server's richest?" |
-| **RPG System** | Query skill levels, quest progress | "What is my mining level?" |
-| **Guild System** | Guild info, member list | "How many people in our guild?" |
-| **Achievement System** | Achievement progress, incomplete achievements | "Which achievements haven't I completed?" |
-| **World Management** | Chunk info, teleport management | "Teleport to main city" |
-
-### 🤝 Contact Us
-
-If you're a plugin developer, welcome to:
-
-1. **Read SPI Documentation**, learn integration method (get started in 5 minutes)
-2. **Develop Skills for Your Plugin**, let players call your features with natural language
-3. **Provide Feedback**, help us improve Kilacraft-AI
-4. **Share in Community**, help more server owners understand AI Agent value
-
-### 🏆 Integrated Plugins
-
-- ✅ **GlobalMarketPlus**: Deep economy system integration (balance, price, product queries)
-- ✅ **CMI**: Deep teleport system integration (teleport to home, teleport to warp, teleport to player), enhanced player info queries (playtime, AFK status, vanish status, kits list, online players)
-- ✅ **MythicMobs**: Placeholder support (NPC displays AI replies)
-
-**Looking forward to your plugin being next!** 🎉
-
----
-
-## 🔍 Skill Global Registry & Review Process
-
-### 📊 Real-Time Skill Usage Statistics
-
-Kilacraft-AI provides a **Skill Global Registry page** that displays in real-time the Skill usage inventory, server counts, and security review status worldwide:
-
-👉 **View Registry**: https://axy-yxa.github.io/Kilacraft-AI/skill-registry.html
-
-**Registry Features:**
-- 📈 Real-time display of server usage count for each Skill
-- 🟢 Security status badges: Official / Verified / Unverified
-- 🔍 Distinguishes built-in Skills from third-party SPI Skills
-- 📋 Sorted by server count in descending order
-
-### 🛡️ Skill Review Process
-
-Want your Skill to be whitelisted? After review, users will see 🟢 Verified badge on the registry page.
-
-**How to submit**: Create a new Issue on [GitHub Issues](https://github.com/axy-yxa/Kilacraft-AI/issues) or [Gitee Issues](https://gitee.com/zm_mmm/kilacraft-ai/issues) with title `[Skill Review] Your Skill Name`
-
-**Required information:**
-1. **Skill name** (must match registration)
-2. **Source code or JAR** (required for security review)
-3. **Description** (brief explanation of what the Skill does)
-4. **Permissions** (Bukkit permissions needed or plugin dependencies)
-5. **Documentation** (optional, if you have usage docs or Wiki)
-
-**Review criteria:**
-- ✅ Does not manipulate other players' data (unless explicitly stated and justified)
-- ✅ Does not execute dangerous commands (op-level commands, file I/O, etc.)
-- ✅ No malicious network requests or data exfiltration
-- ✅ Proper resource cleanup (no memory leaks)
-
-Once approved, your Skill will be added to the whitelist and marked as 🟢 Verified on the registry page.
-
----
-
-## ❓ Frequently Asked Questions FAQ
-
-### Q1: Are API costs high?
-
-**A:** Depends on usage frequency. Taking DeepSeek as example:
-- `deepseek-chat` model: Input ¥0.5/million Tokens, Output ¥2/million Tokens
-- Single conversation consumes about 500-1000 Tokens (about ¥0.001-0.002)
-- Recommend setting reasonable `cooldown_seconds` to prevent abuse
-
-**Money-Saving Tips:**
-- Enable cooldown time (default 5 seconds)
-- Limit allowed worlds (avoid use in high-frequency scenarios like mob farms)
-- Adjust `max_tokens` to control reply length
-
-### Q2: Which LLM vendors are supported?
-
-**A:** Supports all vendors following **OpenAI standard API format**:
-
-| Vendor | API URL | Recommended Model |
-|--------|---------|------------------|
-| DeepSeek | `https://api.deepseek.com/v1/chat/completions` | `deepseek-chat` |
-| Zhipu AI | `https://open.bigmodel.cn/api/paas/v4/chat/completions` | `glm-4-plus` |
-| Moonshot | `https://api.moonshot.cn/v1/chat/completions` | `moonshot-v1-8k` |
-
-Just modify `api_url` and `model` in `config.yml` to switch, no code changes needed!
-
-### Q3: Will it lag the server?
-
-**A:** No. Plugin adopts multiple optimization measures:
-- **Extremely low memory usage**: Small servers only need 8-12 MB, large servers about 30-50 MB (far lower than traditional solutions' 2-5 GB)
-- **Asynchronous non-blocking execution**: API requests performed in background threads, don't block main thread
-- **HTTP connection pool reuse**: 10 idle connections reused, reduce handshake overhead
-- **Configurable cooldown**: Prevent high-frequency calls (default 5 seconds)
-- **Streaming response optional**: Reduce first-byte latency
-
-### Q4: How to ensure data security?
-
-**A:** 
-- API Key stored in local configuration file, won't upload to any server
-- Conversation history only saved in memory, cleared after restart
-- Support world restrictions, can disable AI features in sensitive areas
-- Fine-grained permission control, can limit who can use which features
-
-### Q5: Does it support offline player dialogue?
-
-**A:** 
-- **Normal dialogue mode**: Not supported, AI dialogue requires player online to receive replies.
-- **Plugin command mode**: Supported! Console can call via `/kilacraft plugins` command, even if player offline can generate AI replies (processed through callback commands).
-- **Application Scenario**: MythicMobs NPCs can pre-generate replies when player offline, display when player comes online.
-
-### Q6: How to update plugin?
-
-**A:** 
-1. Backup `plugins/Kilacraft-AI/` directory (preserve configuration)
-2. Replace `Kilacraft-AI.jar` file
-3. Restart server
-4. Check if new version configuration items have changed
-
-### Q7: What to do if encountering problems?
-
-**A:** 
-1. Enable debug mode: `settings.debug_mode: true`
-2. Check console logs, look for error messages
-3. Verify API Key is correct, network connection is stable
-4. Consult "Troubleshooting" chapter in this document
-5. Ask questions in community forums or contact author
-
----
-
-## 🐛 Troubleshooting
-
-### AI Not Replying
-
-**Possible Causes:**
-1. API Key incorrect or expired → Check `api_key` in `config.yml`
-2. Network connection issues → Check if server can access API address
-3. In disabled world → Check `banned_worlds` configuration
-4. Cooldown time not reached → Wait a few seconds and try again
-
-**Solution:**
-```
-# Enable debug mode to view detailed logs
-settings:
-  debug_mode: true
-```
-
-### Cooldown Time Too Long
-
-**Adjustment Method:**
-```
-settings:
-  cooldown_seconds: 2  # Change to 2 seconds
-```
-
-### Continuous Chat Mode Not Working
-
-**Check Items:**
-1. Whether `enable_chat_command: true` is enabled
-2. Whether player has corresponding permissions
-3. Check console for error logs
-
-### Knowledge Base Retrieval Not Accurate
-
-**Optimization Suggestions:**
-1. Use Markdown heading segmentation (`#`, `##`, `###`)
-2. Each knowledge point independent paragraph, avoid large blocks of text
-3. Adjust `max_relevant_chunks` to increase return count
-4. Use `/kilacraft knowledge reload` to reload
-
-### GlobalMarketPlus Features Unavailable
-
-**Check Items:**
-1. Whether GlobalMarketPlus plugin is installed
-2. Whether version is 1.3.8.0+
-3. Check console for integration failure logs
-
----
-
-## 🤝 Contributing & Community
-
-We welcome community contributions! If you have any suggestions or discover problems:
-
-1. **⭐ Star the Project**: Give us a Star on [GitHub](https://github.com/axy-yxa/Kilacraft-AI) or [Gitee](https://gitee.com/zm_mmm/kilacraft-ai)
-2. **📢 Share with Friends**: Recommend to other server owners and developers
-3. **🐛 Submit Issues**: Report problems or suggest improvements
-4. **💻 Submit PRs**: Fix bugs or add new features
-5. **🔧 Develop Skills**: Develop custom Skills for your plugins, enrich ecosystem
-
-- **📚 Complete Document Index**: [View all technical documents](./Document%20Index.md)
-- **DeepSeek API Documentation**: https://platform.deepseek.com/api-docs/
-- **Zhipu AI Documentation**: https://open.bigmodel.cn/dev/api
-- **Moonshot Documentation**: https://platform.moonshot.cn/docs
-
-This project uses **MIT License** - See [LICENSE](../LICENSE) file for details
-
-
+MIT License — If you find this useful, a ⭐ Star would be appreciated!
