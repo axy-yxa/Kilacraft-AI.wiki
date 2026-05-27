@@ -1,6 +1,6 @@
 # Kilacraft-AI - Intent Recognition Prompt Configuration Guide
 
-> **Last Updated**: 2026-04-23  
+> **Last Updated**: 2026-05-06  
 > **Description**: This document details how to configure intent recognition prompts through intent_prompts.yml to guide LLM in understanding user input and identifying skill intents
 
 ---
@@ -755,5 +755,3 @@ If you encounter problems or have improvement suggestions during usage:
 2. Check if configuration file format is correct
 3. Try restoring to default configuration, confirm if it's a configuration problem
 4. Collect relevant logs and configuration snippets, provide feedback to developers
-
----
