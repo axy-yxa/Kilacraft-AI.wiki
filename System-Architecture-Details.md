@@ -1,6 +1,6 @@
 # Kilacraft-AI System Architecture Details
 
-> **Last Updated**: 2026-05-06  
+> **Last Updated**: 2026-08-04
 > **Description**: This document provides detailed explanation of Kilacraft-AI's core architecture design, working principles of three interaction modes, call chains, and design philosophy
 
 ---
@@ -21,8 +21,8 @@
 | Mode | Trigger Method | Agent Capability | Knowledge Base Retrieval | Callback Mechanism | Typical Scenarios |
 |------|---------------|------------------|------------------------|------------------|-------------------|
 | **ChatListener** | `@ai` keyword / continuous chat | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Player active interaction |
-| **KilacraftCommand** | `/kilacraft <message>` | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Server owner/admin queries |
-| **Plugin Command** | `/kilacraft plugins ...` | ❌ Disabled | ✅ Normal retrieval | ✅ Required | Third-party plugin integration |
+| **KilacraftCommand** | `/kila <message>` | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Server owner/admin queries |
+| **Plugin Command** | `/kila plugins ...` | ❌ Disabled | ✅ Normal retrieval | ✅ Required | Third-party plugin integration |
 
 ---
 
@@ -84,7 +84,7 @@ User Input: "@ai What am I holding? How much can this sell for?"
   ↓
 【4. Response Layer】AIResponsePipeline ✨ Unified Output Pipeline
   ├─ Select output carrier based on scenario (CHAT/ACTION_BAR/BOSS_BAR/TITLE/SIDEBAR)
-  ├─ Scenario configuration: NORMAL_CHAT / SKILL_RESULT / TASK_RESULT / AFK_CALLBACK / ERROR
+  ├─ Scenario configuration: NORMAL_CHAT / SKILL_RESULT / TASK_RESULT / GREETING / ERROR
   ├─ Public broadcast: Unified CHAT carrier + AI prefix
   ├─ Thinking message: Uses dynamically configured thinking_channel
   ├─ Stream output (optional, all scenarios supported):
@@ -137,7 +137,7 @@ This mode is designed for third-party plugin integration, where AI is called via
 ### Complete Call Chain
 
 ```
-Console: "/kilacraft plugins default Hello UUID callback_cmd"
+Console: "/kila plugins default Hello UUID callback_cmd"
   ↓
 【1. Entry Layer】KilacraftCommand.handlePluginsCommand()
   ├─ Validate parameters (personality, UUID, callback command)
@@ -146,8 +146,8 @@ Console: "/kilacraft plugins default Hello UUID callback_cmd"
   └─ Create PluginCommandResponseHandler
   ↓
 【2. Personality Configuration】
-  ├─ Load personality prompt from personalities.yml
-  ├─ Replace {player} placeholder
+  ├─ Load personality prompt from personalities.yml (system message stays purely static)
+  │   dynamic info like player identity is injected into the user message by buildUserContent
   └─ Build complete system prompt
   ↓
 【3. Knowledge Base Retrieval】
@@ -210,7 +210,7 @@ Console: "/kilacraft plugins default Hello UUID callback_cmd"
 - **Mode 3**: Designed for third-party plugin integration, simple and reliable callback mechanism
 
 ### 2. Callback Command Standardization
-**Semantic Clarity**: `/kilacraft plugins default Hello UUID callback_cmd`
+**Semantic Clarity**: `/kila plugins default Hello UUID callback_cmd`
 - `default`: Use server's default personality
 - `Hello`: Optional greeting message
 - `UUID`: Unique identifier for history isolation
@@ -277,7 +277,7 @@ DatabaseManager (HikariCP connection pool)
   ├── DataCleanupService (configurable retention)
   └── DAOs (PlayerProfileDAO, SocialRelationDAO, SkillAuditDAO, etc.)
 
-/database.yml → hot-reload via /kilacraft reload
+/database.yml → hot-reload via /kila reload
 ```
 
 ### 2. Player Profile System
@@ -291,7 +291,7 @@ OfflineEventAggregator (compresses offline events)
   ↓
 ProfileAnalyzer → PlayerProfileDAO → DB
   ↓
-AI Context Injection: "This player likes building, often trades..."
+AI Context Injection: "This player likes building, often trades..." → injected into the user message (system prompt stays purely static to maximize prefix cache hit rate)
 ```
 
 ### 3. Social Relationship Graph
@@ -332,7 +332,7 @@ TaskScheduler (CAS mutual exclusion protection)
   ├── Social relation extraction (periodic)
   └── Profile analysis trigger (on login/logout)
 
-/kilacraft tasks → View all managed task statuses
+/kila tasks → View all managed task statuses
 ```
 
 ### 6. AI Login Greeting System
@@ -344,7 +344,7 @@ PlayerJoinEvent → LoginGreetingHandler
   │     ├── Category 1: Player's own offline events (death/advancement/level-up/market)
   │     ├── Category 2: Friend dynamics during offline (JOIN player_profile for names)
   │     └── Category 3: Summary stats (total playtime/login count/last session highlights)
-  └── Cooldown check (greeting.yml)
+  └── Cooldown check (behavior.yml)
        ↓
   GreetingPromptBuilder → LLM → AIResponsePipeline
 ```
@@ -361,6 +361,199 @@ EmbeddingService (batch API call)
        ↓
   Top-K relevant chunks → injected into LLM context
 ```
+
+> - [SPI Integration Guide](./Skill%20SPI%20Integration%20Guide)
+> - [Changelog](./Changelog)
+
+---
+
+## 🆕 v2.1.0 Admin Management Subsystem Architecture
+
+v2.1.0 introduces the admin management subsystem for server operations, covering health monitoring, player analysis, and audit logging.
+
+### 1. Admin Skill Registration System
+
+```
+initializeAdminSystem()
+  ├── AdminConfigManager (admin.yml configuration)
+  ├── NotificationService (external notification init)
+  ├── AdminListener (event listener, interrupt sampling on disconnect)
+  │
+  ├── Admin Skill Registration (always registered, no API key / Spark required)
+  │   ├── ServerHealthSkill (3 actions: alert_history / list_reports / read_report)
+  │   ├── PlayerAnalysisSkill (6 actions: online_trend / top_active / new_players /
+  │   │                          profile_coverage / social_insights / player_relations)
+  │   └── AuditLogSkill (3 actions: query_logs / skill_stats / error_logs)
+  │
+  └── Guardian Thread Creation (triple gate)
+      ├── Gate 1: databaseManager != null
+      ├── Gate 2: admin.yml guardian.enabled + thinking model API configured
+      ├── Gate 3: Spark plugin available (2-min delayed retry supported)
+      └── All passed → Register ServerHealthGuardian to TaskScheduler
+```
+
+**Key Design**:
+- 12 Admin Skill actions are always registered; query features work without API key
+- Only the guardian thread (auto monitoring) and AI diagnostics require thinking model API key + Spark
+- Supports 2-minute delayed Spark detection retry (compatible with Leaf and other delayed Spark registration)
+
+### 2. Health Guardian Thread & AI Diagnostics
+
+```
+ServerHealthGuardian (daemon thread, polls every 10s)
+  ├── SparkDataCollector (reads TPS / MSPT / CPU)
+  ├── Metric exceeds threshold → Auto-trigger diagnostics
+  │   ├── Debounce: alert cooldown + sliding window rate limiting
+  │   ├── Spark Profiler sampling (auto mode, full duration)
+  │   ├── DiagnosticReportGenerator (Markdown diagnostic report)
+  │   │   ├── Server status overview (TPS / MSPT / memory / CPU)
+  │   │   ├── Plugin ranking by self time
+  │   │   ├── Hotspot method trigger paths
+  │   │   ├── Player activity metrics (movement distance / distribution)
+  │   │   ├── Self-monitoring text (Kilacraft-AI resource usage)
+  │   │   └── Saved to plugins/Kilacraft-AI/reports/
+  │   ├── Thinking model deep analysis (ThinkingModelConfig)
+  │   └── External notification push (Discord / DingTalk)
+  └── Sampling complete → Report file + notification push + DB alert record
+```
+
+**Manual Sampling** (admin proactive troubleshooting):
+```
+/kila profile start [30-120]   → Start sampling
+/kila profile status           → View status
+/kila profile stop             → Interrupt and discard
+```
+
+### 3. External Notification Push
+
+```
+NotificationService
+  ├── Discord Webhook
+  │   ├── Embed card message
+  │   └── Includes alert reason / real-time snapshot / AI diagnosis summary
+  └── DingTalk Group Robot
+      ├── Markdown text
+      └── Optional HMAC-SHA256 signature security
+
+/kila notify test → Test notification channel
+```
+
+**Push Policy**: Only alert summaries are pushed, no full diagnostic report attachments, to prevent sensitive information leakage.
+
+### 4. AdminSkillUtil Common Formatting Layer
+
+```
+AdminSkillUtil (static utility class)
+  ├── formatTimestamp()     → epoch → yyyy-MM-dd HH:mm
+  ├── resolvePlayerName()   → UUID → Player name (online cache + DB fallback)
+  ├── formatStrengthLevel() → Numeric → Semantic level (Stranger/Acquaintance/Friend/Close Friend/Best Friend)
+  ├── translateEventType()  → Event enum → Readable label
+  ├── parseTimeRange()      → Natural language time range → epoch timestamp
+  └── executeAsync()        → Unified async execution + error isolation
+```
+
+**Design Principle**: All Admin Skill message output must be formatted to ensure AI secondary analysis input readability.
+
+---
+
+## 🆕 v2.2.0 New Subsystem Architecture
+
+v2.2.0 is a major version upgrade, introducing **proactive AI layer + web capabilities + player custom watches + chat suggestions + LLM budget governance**. These subsystems are independent of the player request pipeline (modes 1&2) but share LLM calls and the output pipeline.
+
+### 1. Player Custom Watch (WatchSkill)
+
+Players set condition/event watches via natural language ("watch iron ingots reach 64", "BOSS spawn alert").
+
+```
+WatchSkill (AI skill, skill_name=watch)
+  ├── create_watch / cancel_watch / list_watches
+  └── WatchService (memory-only, non-persistent)
+        ├── Polling (POLLING): periodically execute a built-in skill's read-only action and compare values
+        │     └── All polling watches for a player merged into a single timer
+        ├── Event (EVENT): PlayerWatchListener (global singleton Listener)
+        │     ├── Listens to 11 high-value Bukkit events
+        │     └── eventType → Set<WatchRef> reverse index (zero-cost when no subscribers)
+        └── Hit → LLMOutputCoordinator.outputAnalysisResult (notify-only, no callback)
+
+  Per-player limits: polling ≤ 3 / event ≤ 5 / global 200
+  Offline grace window (offlineGraceMinutes, default 5 min)
+  Event ownership: self (O(1)) / killer attribution / coordinate distance (snapshot at creation time)
+  Cooldown: AtomicLong CAS (Watch.casFireTime), only one passes under concurrent events
+```
+
+> v2.2.0 removed the old AFK task system. Its capabilities are replaced by WatchSkill (custom watches) + PlayerWatchSkill (cross-player subscriptions).
+
+### 3. Cross-Player Online/Offline Subscription (PlayerWatchSkill)
+
+```
+PlayerWatchSkill (AI skill, skill_name=player_watch)
+  ├── subscribe / unsubscribe / list / unsubscribe_all
+  └── PlayerWatchService (memory subscription + Bukkit Listener)
+        ├── Subscriber offline auto-clears (hardcoded limit of 5/player)
+        ├── Anti-disorder: offline notification cancels pending online notification
+        └── Online notification delayed 2 sec (wait for full join)
+  Notification routed through unified LLMOutputCoordinator.outputAnalysisResult(... SKILL_RESULT ...) (watch/subscription notifications are the delivery of a player's deferred skill request)
+```
+
+### 4. Web Search & Fetch (WebSearch / WebFetch)
+
+```
+WebSearchSkill (skill_name=web_search, action=search)
+  ├── web.yml config (provider: auto, routed by server language)
+  ├── 9 providers: 5 domestic + 4 international
+  ├── Time range filtering (today/last week/last month)
+  └── Auto multi-step search (up to 5 sub-searches)
+
+WebFetchSkill (skill_name=web_fetch, action=fetch, zero-config)
+  ├── Fetch page body → AI answers questions about the page
+  └── SSRF protection (when ssrf_protection: true)
+        ├── IP check embedded in DNS resolution (anti-DNS-rebinding)
+        ├── Byte-level hard limit on response body (readBodyWithLimit, default 2MB)
+        └── Forced HTTPS + per-hop redirect re-check (max 3 hops)
+```
+
+### 5. Chat Suggestions
+
+```
+AI reply complete → SuggestionService (command mode only, not continuous chat)
+  ├── Generates 1-5 clickable suggestions based on multi-turn history + available skill summary
+  ├── "Better none than wrong" — won't output if unsure
+  ├── /kila suggestion on|off|status (available to all, opt-out)
+  └── Configured in behavior.yml's suggestion section
+```
+
+### 6. LLM Budget Governance (LLMBudgetManager)
+
+```
+LLMOutputCoordinator contains LLMBudgetManager
+  ├── Tracks hourly call count per player
+  ├── Exceeds threshold (budget_per_player_per_hour, default 200) → 1-hour circuit breaker
+  ├── Binary circuit breaker:
+  │     ├── Player-initiated (chat/skill/task) → never broken, responds normally even over budget
+  │     └── Passive calls (greeting/suggestion/third-party callbacks) → uniformly rejected during breaker window
+  └── /kila reload refreshes threshold immediately; set to 0 or negative to fully disable
+```
+
+### 7. Skill Registration Overview
+
+Current 20 built-in Skills registered across three entry points:
+
+```
+registerDefaultSkills() (KilacraftAI.java) — 13 unconditional + 5 conditional
+  ├── Unconditional: BukkitPlayerInfo / BukkitPlayerStatus / BukkitPlayerInventory /
+  │                   BukkitWorld / BukkitServer (5 Bukkit query skills, split from the former GenericBukkitAPI) /
+  │                   BukkitFX / BukkitStats / Utility / Command (always registered, no config switch) /
+  │                   ServerHealth / PlayerAnalysis / AuditLog / VersionInfo
+  └── Conditional: MarketQuery+MarketAction (GMP plugin present) / CMI (CMI plugin present) /
+                   WebSearch (web.yml search.enabled) / WebFetch (web.yml fetch.enabled) / PlayerWatch + Watch
+
+initializePlayerWatchSystem() → PlayerWatchSkill
+initializeWatchSystem()       → WatchSkill
+```
+
+> PlayerWatch and Watch Skills are registered in their own subsystem initializers, not in `registerDefaultSkills`.
+
+---
 
 > - [SPI Integration Guide](./Skill%20SPI%20Integration%20Guide)
 > - [Changelog](./Changelog)
