@@ -1,6 +1,6 @@
 # Kilacraft-AI - Plugin Command Mode Detailed Guide
 
-> **Last Updated**: 2026-05-06  
+> **Last Updated**: 2026-08-04  
 > **Description**: This document details how third-party plugins can interact with Kilacraft-AI through plugin command mode
 
 ---
@@ -40,8 +40,10 @@ Plugin command mode is a dedicated interface designed by Kilacraft-AI for **thir
 | Mode | Trigger Method | Agent Capability | Knowledge Base Retrieval | Callback Mechanism | Typical Scenario |
 |------|---------------|------------------|-------------------------|-------------------|------------------|
 | **ChatListener** | `@ai` keyword / continuous chat | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Player active interaction |
-| **KilacraftCommand** | `/kilacraft <message>` | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Server owner/admin queries |
-| **Plugin Command** | `/kilacraft plugins ...` | ❌ Disabled | ✅ Normal retrieval | ✅ **Required** | Third-party plugin integration |
+| **KilacraftCommand** | in-game `/kila <message>` | ✅ Enabled | ✅ Smart injection | ❌ Not needed | Server owner/admin queries |
+| **Plugin Command** | `/kila plugins ...` | ❌ Disabled | ✅ Normal retrieval | ✅ **Required** | Third-party plugin integration |
+
+> Running `/kila <message>` from the console no longer triggers AI dialogue (the console AI chat entry has been removed); the console can only use `/kila plugins`.
 
 ### Why Doesn't Plugin Command Mode Enable Agent Capability?
 
@@ -65,7 +67,7 @@ Plugin command mode is a dedicated interface designed by Kilacraft-AI for **thir
    - Direct normal AI calls are faster (about 1-3 seconds)
 
 4. **Semantic clarity**
-   - `/kilacraft plugins default Hello UUID` = "Answer 'hello' with default personality"
+   - `/kila plugins default Hello UUID` = "Answer 'hello' with default personality"
    - Not "Help me execute certain tasks"
 
 ---
@@ -75,7 +77,7 @@ Plugin command mode is a dedicated interface designed by Kilacraft-AI for **thir
 ### Basic Format
 
 ```
-/kilacraft plugins <personality_name> <message_content> <player_uuid> [callback_command...]
+/kila plugins <personality_name> <message_content> <player_uuid> [callback_command...]
 ```
 
 ### Parameter Details
@@ -104,7 +106,7 @@ Plugin command mode is a dedicated interface designed by Kilacraft-AI for **thir
 ```
 Third-party plugin triggers event
     ↓
-Execute console command: /kilacraft plugins <personality> <question> <playerUUID> [callback_command]
+Execute console command: /kila plugins <personality> <question> <playerUUID> [callback_command]
     ↓
 Kilacraft-AI generates response with specified personality (async, 2-5 seconds)
     ↓
@@ -358,7 +360,7 @@ Assume you want to develop a plugin allowing players to ask about server rules t
 
 ```yaml
 # Common prompt (shared by all personalities)
-common_prompt: "You are an NPC on a Minecraft server, conversing with player {player}."
+common_prompt: "You are an NPC on a Minecraft server, conversing with the player."
 
 # Fox personality
 Fox: |
@@ -374,9 +376,11 @@ Strict Teacher: |
 
 # Adventure Partner personality
 Adventure Partner: |
-  You are player {player}'s loyal adventure partner, cheerful and humorous.
+  You are a loyal adventure partner, cheerful and humorous.
   Love sharing adventure stories, providing combat advice, always encouraging players to explore bravely.
 ```
+
+> **Personality prompts must be purely static**: dynamic placeholders like `{player}` are no longer replaced in the system prompt (the system prompt is fully static to maximize provider prefix-cache hit rate). Player names, real-time status, and other dynamic information are injected into the user message by the framework. A literal `{player}` left in the personality text will be sent to the LLM unreplaced.
 
 #### Step 2: Call in Your Plugin
 
@@ -438,7 +442,7 @@ commands:
 ```
 Player right-clicks "Fox NPC"
     ↓
-Console executes: /kilacraft plugins Fox What are the server rules xxx-uuid myplugin handle_ai {response} player_name
+Console executes: /kila plugins Fox What are the server rules xxx-uuid myplugin handle_ai {response} player_name
     ↓
 AI generates response (async, about 2-5 seconds)
     ↓
@@ -463,7 +467,7 @@ Your plugin receives command and displays:
 
 ```yaml
 # Common prompt (shared by all personalities)
-common_prompt: "You are an NPC on a Minecraft server, conversing with player {player}."
+common_prompt: "You are an NPC on a Minecraft server, conversing with the player."
 
 # Custom personalities
 Fox: |
@@ -477,14 +481,14 @@ Strict Teacher: |
   Focus on teaching game mechanics, redstone circuits, and building techniques.
 
 Adventure Partner: |
-  You are player {player}'s loyal adventure partner, cheerful and humorous.
+  You are a loyal adventure partner, cheerful and humorous.
   Love sharing adventure stories, providing combat advice, always encouraging players to explore bravely.
 ```
 
 ### Reload Personality Configuration
 
 ```
-/kilacraft personalities reload
+/kila personalities reload
 ```
 
 ### Personality Matching Rules
@@ -526,10 +530,10 @@ settings:
 
 ```
 # Clear specific player's all history
-/kilacraft clear <player_name>
+/kila clear <player_name>
 
 # Player clears own history
-/kilacraft clear
+/kila clear
 ```
 
 ---
@@ -604,10 +608,10 @@ if (player != null && player.isOnline()) {
 
 ```
 # Test basic functionality
-/kilacraft plugins default Hello 069a79f4-44e9-4726-a5be-fca90e38aaf5 myplugin test_callback {response}
+/kila plugins default Hello 069a79f4-44e9-4726-a5be-fca90e38aaf5 myplugin test_callback {response}
 
 # Test different personalities
-/kilacraft plugins Fox What are the server rules 069a79f4-44e9-4726-a5be-fca90e38aaf5 myplugin handle_ai {response} player_name
+/kila plugins Fox What are the server rules 069a79f4-44e9-4726-a5be-fca90e38aaf5 myplugin handle_ai {response} player_name
 ```
 
 ---
